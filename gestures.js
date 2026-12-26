@@ -91,10 +91,10 @@ function createGestures(renderer){
     g.fillStyle=tone;g.fillRect(0,52,600,133);
     g.fillStyle='#fff';g.fillRect(41,103,75,30);g.fillRect(64,80,29,76);
     g.textAlign='center';g.textBaseline='middle';
-    g.font='bold 65px Malgun Gothic';g.fillText('새봄약국',329,116);
-    g.fillStyle=tone;g.font='bold 94px Malgun Gothic';g.fillText(info.time+'약',300,281);
+    g.font='bold 65px Malgun Gothic';g.fillText(BL(1051 /* 새봄약국 */),329,116);
+    g.fillStyle=tone;g.font='bold 94px Malgun Gothic';g.fillText(info.time+BL(1122 /* 약 */),300,281);
     g.fillStyle='#344242';g.font='bold 76px Malgun Gothic';g.fillText(info.name,300,401,529);
-    g.fillStyle='#667573';g.font='41px Malgun Gothic';g.fillText('봄빛의원  ·  조제약',300,531);
+    g.fillStyle='#667573';g.font='41px Malgun Gothic';g.fillText(BL(1123 /* 봄빛의원 · 조제약 */),300,531);
     g.fillStyle=tone;g.fillRect(60,473,480,5);
     for(let i=0;i<600;i+=10){
       g.fillStyle='#e6e1da';g.fillRect(i,0,4,36);g.fillRect(i,666,4,54);
@@ -138,7 +138,7 @@ function createGestures(renderer){
     motion.t+=dt;
     if(motion.done){
       const el=document.getElementById('doseStep'), info=motion.info;
-      const message=motion.kind==='drink'||motion.t>2.17?'물 마시는 중':motion.t>1.42?info.name+' 먹는 중':info.time+' 약 봉투 열기';
+      const message=motion.kind==='drink'||motion.t>2.17?BL(1124 /* 물 마시는 중 */):motion.t>1.42?info.name+BL(1125 /* 먹는 중 */):info.time+BL(1126 /* 약 봉투 열기 */);
       if(el&&el.textContent!==message)el.textContent=message;
     }
     if(motion.t>=motion.end)finish();

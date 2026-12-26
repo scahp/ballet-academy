@@ -148,7 +148,7 @@
   #doseStep{padding-left:5px;color:#305550}
   .packs {display:flex;gap:7px;text-align:center;margin:8px 0}
   .packs>div {--ink:#a55c20;flex:1;background:#fffdf5;border:1px solid #e4d4ce;padding:6px 0 9px;line-height:1.55;border-radius:5px;box-shadow:0 2px 4px #6b453012}
-  .packs>div:before{content:'✚  새봄약국';display:block;background:var(--ink);font-size:12px;font-weight:bold;letter-spacing:1px;color:white;padding:2px;margin-bottom:6px}
+  .packs>div:before{content:var(--pharmacy);display:block;background:var(--ink);font-size:12px;font-weight:bold;letter-spacing:1px;color:white;padding:2px;margin-bottom:6px}
   .packs>div:after{content:'';display:block;border-top:1px dashed #cebea7;margin:6px 8px 0}
   .packs>div>b{color:var(--ink)}
   .packs>div:nth-child(2){--ink:#25776d}
@@ -205,6 +205,20 @@
   #panel .titleFoot button,#panel .titleFoot a{color:#795867;background:transparent;font-size:13px;font-weight:normal;box-shadow:none;text-decoration:none;padding:10px 6px;width:auto}
   #panel .titleFoot :is(button,a):hover{text-decoration:underline}
   #panel .recordError{color:#98354a;background:#ffe9eb;border-radius:10px;padding:10px}
+
+  #panel .language {display:inline-flex;align-items:center;gap:6px}
+  #panel .language select{margin:0;font-size:16px;background:#fff;cursor:pointer}
+  #panel:has(.creator) ul{padding-left:21px}
+  #panel:has(.creator) li{margin-bottom:8px}
+  #panel:has(.creator) .btns button{font-size:16px;min-height:44px;text-align:center}
+  @media(max-width:640px){
+    #panel:has(.creator) {max-height:82dvh}
+    #panel:has(.creator) h1{font-size:23px}
+    #panel:has(.creator) p,#panel:has(.creator) li{font-size:14px}
+    #panel .creator strong{font-size:21px}
+    #objective {white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+    body:has(#musicRetry:not([hidden])) #objective{top:208px}
+  }
 </style>
 </head>
 <body>
@@ -246,12 +260,13 @@
 <div id="tripShade"></div>
 <script src="three.min.js"></script>
 <script src="Reflector.js"></script>
-
-<script src="outing.js"></script>
-<script src="evening.js"></script>
-<script src="care.js"></script>
-<script src="gestures.js"></script>
-<script src="records.js"></script>
-<script src="game.js?v=2"></script>
+<script src="translations.js?v=3"></script>
+<script src="locale.js?v=3"></script>
+<script src="outing.js?v=3"></script>
+<script src="evening.js?v=3"></script>
+<script src="care.js?v=3"></script>
+<script src="gestures.js?v=3"></script>
+<script src="records.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

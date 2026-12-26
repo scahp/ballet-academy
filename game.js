@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-const iga = w => { const c = String(w).charCodeAt(String(w).length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'); }; // 받침에 맞는 조사 (서연이 / 서아가)
+const iga = w => { const c = String(w).charCodeAt(String(w).length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? BL(0 /* 이 */) : BL(1 /* 가 */)); }; // 받침에 맞는 조사 (서연이 / 서아가)
 
 // ───────── 게임 데이터 ─────────
 const SAVE_KEY = 'ballet-academy-save-v1';
@@ -16,53 +16,53 @@ const NAMES = ['서연','지우','하은','민서','수아','예린','채원','�
 // 이름이 다 쓰이면 겹치지 않는 새 이름을 만든다
 const freshName = used => { const a = '가나다라마바사아자차하'.split(''), b = '은윤연린빈람솔별봄'.split(''); for (let k = 0; k < 400; k++) { const n = pick(a) + pick(b); if (!used.has(n)) return n; } return '새별' + (used.size + 1); };
 const LEOTARDS = [0xf48fb1, 0xce93d8, 0x90caf9, 0x80cbc4, 0xffcc80, 0xef9a9a, 0xb39ddb, 0xfff59d];
-const CLASSES = [{ name: 'A반(유아)', icon: '🩰' }, { name: 'B반(어린이)', icon: '🩰' }, { name: 'C반(전공)', icon: '🩰' }, { name: 'D반(어른)', icon: '🩰' }];
+const CLASSES = [{ name: BL(2 /* A반(유아) */), icon: '🩰' }, { name: BL(3 /* B반(어린이) */), icon: '🩰' }, { name: BL(4 /* C반(전공) */), icon: '🩰' }, { name: BL(5 /* D반(어른) */), icon: '🩰' }];
 const AGES = {
-  tot:   { label: '유아',   scale: 0.74, cls: 0, base: 0,  yrs: [5, 7] },
-  kid:   { label: '어린이', scale: 0.9,  cls: 1, base: 3,  yrs: [8, 12] },
-  teen:  { label: '청소년', scale: 1.08, cls: 2, base: 12, yrs: [13, 18] },
-  adult: { label: '어른',   scale: 1.2,  cls: 3, base: 2,  yrs: [20, 45] },
+  tot:   { label: BL(6 /* 유아 */),   scale: 0.74, cls: 0, base: 0,  yrs: [5, 7] },
+  kid:   { label: BL(7 /* 어린이 */), scale: 0.9,  cls: 1, base: 3,  yrs: [8, 12] },
+  teen:  { label: BL(8 /* 청소년 */), scale: 1.08, cls: 2, base: 12, yrs: [13, 18] },
+  adult: { label: BL(9 /* 어른 */),   scale: 1.2,  cls: 3, base: 2,  yrs: [20, 45] },
 };
 const PROMOTE = { 0: 12, 1: 30 }; // A반 → B반, B반 → C반(전공)으로 올라가는 실력 기준
 const all = (f) => S.students.forEach(f);
 const EVENTS = [
-  { t: '📺 지역 방송국 취재', d: '지역 방송에서 우리 학원을 촬영하고 싶대요.',
-    a: ['촬영을 허락한다 (준비비 -20만원)', () => { S.money -= 20; S.rep = clamp(S.rep + 5, 0, 100); return '방송에 나왔어요! 평판 +5'; }],
-    b: ['정중히 거절한다', () => '조용한 하루가 시작됩니다.'] },
-  { t: '🍪 학부모 간식 선물', d: '학부모가 쿠키를 한가득 가져오셨어요.',
-    a: ['수업 뒤에 나눠 준다', () => { all(x => { x.sat = clamp(x.sat + 4, 0, 100); }); return '아이들이 신났어요! 전원 만족도 +4'; }],
-    b: ['과일도 함께 준비한다 (-5만원)', () => { S.money -= 5; all(x => { x.sat = clamp(x.sat + 2, 0, 100); }); S.rep = clamp(S.rep + 2, 0, 100); return '학부모들이 좋아해요. 만족도 +2, 평판 +2'; }] },
-  { t: '🩰 토슈즈 할인 행사', d: '업체에서 토슈즈 공동구매를 제안했어요.',
-    a: ['학원이 지원한다 (-30만원)', () => { S.money -= 30; all(x => { x.skill = Math.round((x.skill + 1) * 10) / 10; }); return '새 토슈즈 덕분에 전원 실력 +1'; }],
-    b: ['이번엔 넘어간다', () => '다음 기회에!'] },
-  { t: '🎭 동네 축제 공연 요청', d: '주말 축제에서 짧은 공연을 해 달래요.',
-    a: ['참가한다', () => { const g = 10 + S.students.length * 5; S.money += g; S.rep = clamp(S.rep + 3, 0, 100); return '박수갈채! 공연비 +' + g + '만원, 평판 +3'; }],
-    b: ['수업에 집중한다', () => { all(x => { x.skill = Math.round((x.skill + 0.5) * 10) / 10; }); return '차분히 연습해서 전원 실력 +0.5'; }] },
-  { t: '🌧️ 비 오는 날', d: '비가 와서 다들 축 처져 있어요.',
-    a: ['신나는 음악으로 분위기를 띄운다', () => { all(x => { x.sat = clamp(x.sat + 3, 0, 100); }); return '분위기 업! 전원 만족도 +3'; }],
-    b: ['따뜻한 코코아를 준비한다 (-8만원)', () => { S.money -= 8; all(x => { x.sat = clamp(x.sat + 6, 0, 100); }); return '코코아 최고! 전원 만족도 +6'; }] },
-  { t: '🌟 유명 발레리나의 방문', d: '세계적인 발레리나가 우리 학원에 들렀어요!',
-    a: ['특강을 부탁한다 (-50만원)', () => { S.money -= 50; all(x => { x.skill = Math.round((x.skill + 1.5) * 10) / 10; }); S.rep = clamp(S.rep + 2, 0, 100); return '꿈같은 특강! 전원 실력 +1.5, 평판 +2'; }],
-    b: ['사인회만 부탁한다', () => { all(x => { x.sat = clamp(x.sat + 3, 0, 100); }); return '아이들이 사인을 받고 신났어요. 전원 만족도 +3'; }] },
-  { t: '🎂 오늘은 생일!', d: '오늘 생일인 학생이 있어요.',
-    a: ['케이크를 준비한다 (-10만원)', () => { S.money -= 10; const b = pick(S.students); b.sat = clamp(b.sat + 15, 0, 100); all(x => { x.sat = clamp(x.sat + 2, 0, 100); }); return `🎂 ${b.name}의 생일 파티! ${b.name} 만족도 +15, 전원 +2`; }],
-    b: ['수업 전에 다 같이 노래를 불러 준다', () => { const b = pick(S.students); b.sat = clamp(b.sat + 6, 0, 100); return `🎵 ${b.name}에게 생일 축하 노래를 불러 줬어요. 만족도 +6`; }] },
-  { t: '💡 갑자기 정전!', d: '동네 전체에 전기가 나갔어요.',
-    a: ['창문을 열고 스트레칭 수업으로 바꾼다', () => { all(x => { x.sat = clamp(x.sat + 4, 0, 100); }); return '색다른 수업에 다들 즐거워해요. 전원 만족도 +4'; }],
-    b: ['발전기를 빌린다 (-30만원)', () => { S.money -= 30; all(x => { x.skill = Math.round((x.skill + 0.5) * 10) / 10; }); return '평소대로 수업했어요. 전원 실력 +0.5'; }] },
-  { t: '🪞 거울에 금이 갔어요', d: '연습실 거울 한쪽에 금이 갔어요.',
-    a: ['바로 교체한다 (-40만원)', () => { S.money -= 40; S.rep = clamp(S.rep + 1, 0, 100); return '안전이 최고! 학부모들이 안심해요. 평판 +1'; }],
-    b: ['테이프로 임시 처치한다', () => { all(x => { x.sat = clamp(x.sat - 2, 0, 100); }); return '다들 조금 불안해해요. 전원 만족도 -2'; }] },
-  { t: '📝 무용 잡지 인터뷰', d: '무용 잡지에서 원장님을 인터뷰하고 싶대요.',
-    a: ['인터뷰에 응한다', () => { S.rep = clamp(S.rep + 3, 0, 100); return '잡지에 실렸어요! 평판 +3'; }],
-    b: ['수업 준비가 먼저라고 한다', () => { all(x => { x.skill = Math.round((x.skill + 0.3) * 10) / 10; }); return '꼼꼼한 수업 준비로 전원 실력 +0.3'; }] },
+  { t: BL(10 /* 📺 지역 방송국 취재 */), d: BL(11 /* 지역 방송에서 우리 학원을 촬영하고 싶대요. */),
+    a: [BL(12 /* 촬영을 허락한다 (준비비 -20만원) */), () => { S.money -= 20; S.rep = clamp(S.rep + 5, 0, 100); return BL(13 /* 방송에 나왔어요! 평판 +5 */); }],
+    b: [BL(14 /* 정중히 거절한다 */), () => BL(15 /* 조용한 하루가 시작됩니다. */)] },
+  { t: BL(16 /* 🍪 학부모 간식 선물 */), d: BL(17 /* 학부모가 쿠키를 한가득 가져오셨어요. */),
+    a: [BL(18 /* 수업 뒤에 나눠 준다 */), () => { all(x => { x.sat = clamp(x.sat + 4, 0, 100); }); return BL(19 /* 아이들이 신났어요! 전원 만족도 +4 */); }],
+    b: [BL(20 /* 과일도 함께 준비한다 (-5만원) */), () => { S.money -= 5; all(x => { x.sat = clamp(x.sat + 2, 0, 100); }); S.rep = clamp(S.rep + 2, 0, 100); return BL(21 /* 학부모들이 좋아해요. 만족도 +2, 평판 +2 */); }] },
+  { t: BL(22 /* 🩰 토슈즈 할인 행사 */), d: BL(23 /* 업체에서 토슈즈 공동구매를 제안했어요. */),
+    a: [BL(24 /* 학원이 지원한다 (-30만원) */), () => { S.money -= 30; all(x => { x.skill = Math.round((x.skill + 1) * 10) / 10; }); return BL(25 /* 새 토슈즈 덕분에 전원 실력 +1 */); }],
+    b: [BL(26 /* 이번엔 넘어간다 */), () => BL(27 /* 다음 기회에! */)] },
+  { t: BL(28 /* 🎭 동네 축제 공연 요청 */), d: BL(29 /* 주말 축제에서 짧은 공연을 해 달래요. */),
+    a: [BL(30 /* 참가한다 */), () => { const g = 10 + S.students.length * 5; S.money += g; S.rep = clamp(S.rep + 3, 0, 100); return BL(31 /* 박수갈채! 공연비 + */) + g + BL(32 /* 만원, 평판 +3 */); }],
+    b: [BL(33 /* 수업에 집중한다 */), () => { all(x => { x.skill = Math.round((x.skill + 0.5) * 10) / 10; }); return BL(34 /* 차분히 연습해서 전원 실력 +0.5 */); }] },
+  { t: BL(35 /* 🌧️ 비 오는 날 */), d: BL(36 /* 비가 와서 다들 축 처져 있어요. */),
+    a: [BL(37 /* 신나는 음악으로 분위기를 띄운다 */), () => { all(x => { x.sat = clamp(x.sat + 3, 0, 100); }); return BL(38 /* 분위기 업! 전원 만족도 +3 */); }],
+    b: [BL(39 /* 따뜻한 코코아를 준비한다 (-8만원) */), () => { S.money -= 8; all(x => { x.sat = clamp(x.sat + 6, 0, 100); }); return BL(40 /* 코코아 최고! 전원 만족도 +6 */); }] },
+  { t: BL(41 /* 🌟 유명 발레리나의 방문 */), d: BL(42 /* 세계적인 발레리나가 우리 학원에 들렀어요! */),
+    a: [BL(43 /* 특강을 부탁한다 (-50만원) */), () => { S.money -= 50; all(x => { x.skill = Math.round((x.skill + 1.5) * 10) / 10; }); S.rep = clamp(S.rep + 2, 0, 100); return BL(44 /* 꿈같은 특강! 전원 실력 +1.5, 평판 +2 */); }],
+    b: [BL(45 /* 사인회만 부탁한다 */), () => { all(x => { x.sat = clamp(x.sat + 3, 0, 100); }); return BL(46 /* 아이들이 사인을 받고 신났어요. 전원 만족도 +3 */); }] },
+  { t: BL(47 /* 🎂 오늘은 생일! */), d: BL(48 /* 오늘 생일인 학생이 있어요. */),
+    a: [BL(49 /* 케이크를 준비한다 (-10만원) */), () => { S.money -= 10; const b = pick(S.students); b.sat = clamp(b.sat + 15, 0, 100); all(x => { x.sat = clamp(x.sat + 2, 0, 100); }); return BL(50 /* 🎂 @0의 생일 파티! @1 만족도 +15, 전원 + */, (b.name), (b.name)); }],
+    b: [BL(51 /* 수업 전에 다 같이 노래를 불러 준다 */), () => { const b = pick(S.students); b.sat = clamp(b.sat + 6, 0, 100); return BL(52 /* 🎵 @0에게 생일 축하 노래를 불러 줬어요. 만족도  */, (b.name)); }] },
+  { t: BL(53 /* 💡 갑자기 정전! */), d: BL(54 /* 동네 전체에 전기가 나갔어요. */),
+    a: [BL(55 /* 창문을 열고 스트레칭 수업으로 바꾼다 */), () => { all(x => { x.sat = clamp(x.sat + 4, 0, 100); }); return BL(56 /* 색다른 수업에 다들 즐거워해요. 전원 만족도 +4 */); }],
+    b: [BL(57 /* 발전기를 빌린다 (-30만원) */), () => { S.money -= 30; all(x => { x.skill = Math.round((x.skill + 0.5) * 10) / 10; }); return BL(58 /* 평소대로 수업했어요. 전원 실력 +0.5 */); }] },
+  { t: BL(59 /* 🪞 거울에 금이 갔어요 */), d: BL(60 /* 연습실 거울 한쪽에 금이 갔어요. */),
+    a: [BL(61 /* 바로 교체한다 (-40만원) */), () => { S.money -= 40; S.rep = clamp(S.rep + 1, 0, 100); return BL(62 /* 안전이 최고! 학부모들이 안심해요. 평판 +1 */); }],
+    b: [BL(63 /* 테이프로 임시 처치한다 */), () => { all(x => { x.sat = clamp(x.sat - 2, 0, 100); }); return BL(64 /* 다들 조금 불안해해요. 전원 만족도 -2 */); }] },
+  { t: BL(65 /* 📝 무용 잡지 인터뷰 */), d: BL(66 /* 무용 잡지에서 원장님을 인터뷰하고 싶대요. */),
+    a: [BL(67 /* 인터뷰에 응한다 */), () => { S.rep = clamp(S.rep + 3, 0, 100); return BL(68 /* 잡지에 실렸어요! 평판 +3 */); }],
+    b: [BL(69 /* 수업 준비가 먼저라고 한다 */), () => { all(x => { x.skill = Math.round((x.skill + 0.3) * 10) / 10; }); return BL(70 /* 꼼꼼한 수업 준비로 전원 실력 +0.3 */); }] },
 ];
 const SHOP = [
-  { id: 'mirror', name: '대형 전면 거울', cost: 150, desc: '실력 향상 +20%' },
-  { id: 'floor', name: '스프링 플로어', cost: 200, desc: '매일 학생 만족도 +2' },
-  { id: 'piano', name: '그랜드 피아노', cost: 250, desc: '실력 향상 +20%, 평판 +5' },
-  { id: 'lobby', name: '로비 인테리어', cost: 120, desc: '상담 등록 성공률 +15%' },
-  { id: 'teacher', name: '보조 강사 고용', cost: 100, desc: '수업 중 자세 교정을 도와줌 (일급 15만원)' },
+  { id: 'mirror', name: BL(71 /* 대형 전면 거울 */), cost: 150, desc: BL(72 /* 실력 향상 +20% */) },
+  { id: 'floor', name: BL(73 /* 스프링 플로어 */), cost: 200, desc: BL(74 /* 매일 학생 만족도 +2 */) },
+  { id: 'piano', name: BL(75 /* 그랜드 피아노 */), cost: 250, desc: BL(76 /* 실력 향상 +20%, 평판 +5 */) },
+  { id: 'lobby', name: BL(77 /* 로비 인테리어 */), cost: 120, desc: BL(78 /* 상담 등록 성공률 +15% */) },
+  { id: 'teacher', name: BL(79 /* 보조 강사 고용 */), cost: 100, desc: BL(80 /* 수업 중 자세 교정을 도와줌 (일급 15만원) */) },
 ];
 const RENT = 8, TEACHER_PAY = 15, CHANGE_TIME = 30;
 const P = o => Object.assign({ dy: 0, alx: 0, alz: 0.35, arx: 0, arz: 0.35, llx: 0, lrx: 0, llz: 0, lrz: 0, tilt: 0, lean: 0, lie: 0, kneeL: 0, kneeR: 0, toeL: 0, toeR: 0, turn: 0 }, o);
@@ -107,70 +107,70 @@ const POSES = {
 };
 // 오차는 해당 동작의 기준 각도에 더한다. 교정 전에는 학생이나 부위를 표시하지 않는다.
 const MISTAKES = {
-  butterfly:[[{lean:.21},'허리를 가운데로 세웠어요'],[{alz:.49},'왼팔을 무릎 쪽으로 내렸어요']],
-  b_passe:[[{kneeL:-.86},'발끝을 무릎 옆에 붙였어요'],[{lean:.21},'상체 중심을 잡았어요']],
-  crown:[[{arz:-.59},'오른팔도 머리 위로 올렸어요'],[{lean:.19},'상체를 가운데로 세웠어요']],
-  balance:[[{alz:-.55},'왼팔을 어깨 높이로 올렸어요'],[{kneeL:-.78},'무릎을 더 접었어요']],
-  sit: [[{lean: 0.16}, '기울어진 등을 세웠어요'], [{kneeR: 0.76}, '오른쪽 무릎을 폈어요'], [{alz: 0.35}, '두 팔의 간격을 맞췄어요']],
-  point: [[{toeL: -0.85}, '왼쪽 발끝을 길게 뻗었어요'], [{kneeR: 0.74}, '오른쪽 무릎을 폈어요'], [{lean: -0.15}, '상체를 가운데로 맞췄어요']],
-  hamstring: [[{kneeL: 0.86}, '들린 왼쪽 무릎을 폈어요'], [{tilt: -0.24}, '골반부터 앞으로 숙였어요'], [{arx: 0.37}, '오른손도 같은 거리로 뻗었어요']],
-  reach: [[{kneeR: 0.82}, '오른쪽 무릎을 폈어요'], [{alx: 0.4}, '왼팔을 더 길게 뻗었어요'], [{lean: 0.18}, '두 어깨를 나란히 맞췄어요']],
-  side: [[{lean: 0.21}, '옆구리를 조금 더 늘였어요'], [{arz: -0.35}, '오른팔을 귀 옆으로 올렸어요'], [{llz: -0.28}, '왼쪽 다리 각도를 맞췄어요']],
-  straddle: [[{llz: -0.31}, '두 다리의 각도를 맞췄어요'], [{lean: 0.16}, '몸을 가운데로 세웠어요'], [{arz: -0.38}, '오른팔을 귀 옆으로 올렸어요']],
-  wall_legs: [[{llz: 0.25}, '벌어진 왼쪽 다리를 모았어요'], [{kneeR: 0.65}, '오른쪽 무릎을 폈어요'], [{lrx: 0.22}, '오른쪽 다리를 벽에 맞췄어요']],
-  wall_split: [[{lrz: -0.3}, '오른쪽 다리 각도를 맞췄어요'], [{llz: -0.32}, '왼쪽 다리 각도를 맞췄어요'], [{alz: -0.38}, '왼팔을 옆으로 펼쳤어요']],
-  split: [[{lean: 0.17}, '골반 위로 상체를 세웠어요'], [{tilt: 0.22}, '기울어진 등을 폈어요'], [{kneeL: 0.76}, '앞쪽 무릎을 폈어요']],
-  oversplit: [[{lean: -0.17}, '기울어진 상체를 세웠어요'], [{alz: -0.4}, '왼팔을 위로 올렸어요'], [{tilt: 0.2}, '어깨를 골반 위로 맞췄어요']],
-  b_plie: [[{tilt: 0.21}, '상체를 세웠어요'], [{dy: 0.08, kneeL: -0.5, kneeR: -0.5}, '무릎을 조금 더 굽혔어요'], [{alz: -0.4}, '왼팔 높이를 맞췄어요']],
-  b_tendu: [[{llz: -0.24, toeL: -0.65}, '왼쪽 발끝을 바닥을 따라 뻗었어요'], [{lean: 0.15}, '지지하는 다리 위로 중심을 옮겼어요'], [{alz: 0.31}, '들린 팔을 어깨 높이에 맞췄어요']],
-  b_degage: [[{llz: -0.28}, '발을 바닥에서 조금 더 띄웠어요'], [{kneeL: 0.66}, '뻗은 다리의 무릎을 폈어요'], [{alz: -0.34}, '왼팔 높이를 맞췄어요']],
-  b_rond: [[{llz: 0.23}, '발끝이 그리는 원을 다듬었어요'], [{lean: -0.16}, '기울어진 몸을 세웠어요'], [{alz: -0.35}, '왼팔을 옆으로 뻗었어요']],
-  b_fondu: [[{kneeL: -0.55}, '왼쪽 무릎을 조금 더 접었어요'], [{tilt: 0.2}, '상체를 세웠어요'], [{alz: 0.36}, '팔의 높이를 낮췄어요']],
-  b_frappe: [[{llz: -0.26}, '다리를 옆으로 더 뻗었어요'], [{lean: -0.15}, '중심을 바로잡았어요'], [{alz: -0.34}, '왼팔 높이를 맞췄어요']],
-  b_releve: [[{dy: -0.06, toeL: -0.8, toeR: -0.8}, '뒤꿈치를 올렸어요'], [{alz: -0.4}, '팔을 귀 옆으로 올렸어요'], [{lean: 0.16}, '몸의 중심을 바로잡았어요']],
-  b_battement: [[{llx: 0.31}, '차는 다리의 높이를 맞췄어요'], [{tilt: -0.2}, '등을 세웠어요'], [{alz: -0.34}, '팔을 어깨 높이로 맞췄어요']],
-  releve: [[{arz: -0.39}, '오른팔을 둥글게 올렸어요'], [{lean: 0.16}, '상체를 가운데로 맞췄어요'], [{alz: -0.34}, '왼팔 높이를 맞췄어요']],
-  arabesque: [[{lrx: -0.35}, '뒷다리 높이를 맞췄어요'], [{tilt: 0.22}, '가슴을 조금 더 들었어요'], [{arz: -0.39}, '옆으로 뻗은 팔을 올렸어요']],
-  pirouette: [[{lean: 0.13}, '회전축을 세웠어요'], [{arx: 0.38}, '양팔을 같은 높이로 모았어요'], [{kneeR: -0.49}, '오른쪽 무릎을 더 접었어요']],
-  saute: [[{alz: 0.4}, '두 팔의 각도를 맞췄어요'], [{lean: -0.14}, '점프할 때 중심을 맞췄어요'], [{lrz: 0.23}, '오른쪽 다리를 모았어요']],
-  jete: [[{llx: 0.31}, '앞다리를 길게 뻗었어요'], [{lrx: -0.31}, '뒷다리 높이를 맞췄어요'], [{arz: -0.36}, '오른팔을 올렸어요']],
+  butterfly:[[{lean:.21},BL(81 /* 허리를 가운데로 세웠어요 */)],[{alz:.49},BL(82 /* 왼팔을 무릎 쪽으로 내렸어요 */)]],
+  b_passe:[[{kneeL:-.86},BL(83 /* 발끝을 무릎 옆에 붙였어요 */)],[{lean:.21},BL(84 /* 상체 중심을 잡았어요 */)]],
+  crown:[[{arz:-.59},BL(85 /* 오른팔도 머리 위로 올렸어요 */)],[{lean:.19},BL(86 /* 상체를 가운데로 세웠어요 */)]],
+  balance:[[{alz:-.55},BL(87 /* 왼팔을 어깨 높이로 올렸어요 */)],[{kneeL:-.78},BL(88 /* 무릎을 더 접었어요 */)]],
+  sit: [[{lean: 0.16}, BL(89 /* 기울어진 등을 세웠어요 */)], [{kneeR: 0.76}, BL(90 /* 오른쪽 무릎을 폈어요 */)], [{alz: 0.35}, BL(91 /* 두 팔의 간격을 맞췄어요 */)]],
+  point: [[{toeL: -0.85}, BL(92 /* 왼쪽 발끝을 길게 뻗었어요 */)], [{kneeR: 0.74}, BL(90 /* 오른쪽 무릎을 폈어요 */)], [{lean: -0.15}, BL(93 /* 상체를 가운데로 맞췄어요 */)]],
+  hamstring: [[{kneeL: 0.86}, BL(94 /* 들린 왼쪽 무릎을 폈어요 */)], [{tilt: -0.24}, BL(95 /* 골반부터 앞으로 숙였어요 */)], [{arx: 0.37}, BL(96 /* 오른손도 같은 거리로 뻗었어요 */)]],
+  reach: [[{kneeR: 0.82}, BL(90 /* 오른쪽 무릎을 폈어요 */)], [{alx: 0.4}, BL(97 /* 왼팔을 더 길게 뻗었어요 */)], [{lean: 0.18}, BL(98 /* 두 어깨를 나란히 맞췄어요 */)]],
+  side: [[{lean: 0.21}, BL(99 /* 옆구리를 조금 더 늘였어요 */)], [{arz: -0.35}, BL(100 /* 오른팔을 귀 옆으로 올렸어요 */)], [{llz: -0.28}, BL(101 /* 왼쪽 다리 각도를 맞췄어요 */)]],
+  straddle: [[{llz: -0.31}, BL(102 /* 두 다리의 각도를 맞췄어요 */)], [{lean: 0.16}, BL(103 /* 몸을 가운데로 세웠어요 */)], [{arz: -0.38}, BL(100 /* 오른팔을 귀 옆으로 올렸어요 */)]],
+  wall_legs: [[{llz: 0.25}, BL(104 /* 벌어진 왼쪽 다리를 모았어요 */)], [{kneeR: 0.65}, BL(90 /* 오른쪽 무릎을 폈어요 */)], [{lrx: 0.22}, BL(105 /* 오른쪽 다리를 벽에 맞췄어요 */)]],
+  wall_split: [[{lrz: -0.3}, BL(106 /* 오른쪽 다리 각도를 맞췄어요 */)], [{llz: -0.32}, BL(101 /* 왼쪽 다리 각도를 맞췄어요 */)], [{alz: -0.38}, BL(107 /* 왼팔을 옆으로 펼쳤어요 */)]],
+  split: [[{lean: 0.17}, BL(108 /* 골반 위로 상체를 세웠어요 */)], [{tilt: 0.22}, BL(109 /* 기울어진 등을 폈어요 */)], [{kneeL: 0.76}, BL(110 /* 앞쪽 무릎을 폈어요 */)]],
+  oversplit: [[{lean: -0.17}, BL(111 /* 기울어진 상체를 세웠어요 */)], [{alz: -0.4}, BL(112 /* 왼팔을 위로 올렸어요 */)], [{tilt: 0.2}, BL(113 /* 어깨를 골반 위로 맞췄어요 */)]],
+  b_plie: [[{tilt: 0.21}, BL(114 /* 상체를 세웠어요 */)], [{dy: 0.08, kneeL: -0.5, kneeR: -0.5}, BL(115 /* 무릎을 조금 더 굽혔어요 */)], [{alz: -0.4}, BL(116 /* 왼팔 높이를 맞췄어요 */)]],
+  b_tendu: [[{llz: -0.24, toeL: -0.65}, BL(117 /* 왼쪽 발끝을 바닥을 따라 뻗었어요 */)], [{lean: 0.15}, BL(118 /* 지지하는 다리 위로 중심을 옮겼어요 */)], [{alz: 0.31}, BL(119 /* 들린 팔을 어깨 높이에 맞췄어요 */)]],
+  b_degage: [[{llz: -0.28}, BL(120 /* 발을 바닥에서 조금 더 띄웠어요 */)], [{kneeL: 0.66}, BL(121 /* 뻗은 다리의 무릎을 폈어요 */)], [{alz: -0.34}, BL(116 /* 왼팔 높이를 맞췄어요 */)]],
+  b_rond: [[{llz: 0.23}, BL(122 /* 발끝이 그리는 원을 다듬었어요 */)], [{lean: -0.16}, BL(123 /* 기울어진 몸을 세웠어요 */)], [{alz: -0.35}, BL(124 /* 왼팔을 옆으로 뻗었어요 */)]],
+  b_fondu: [[{kneeL: -0.55}, BL(125 /* 왼쪽 무릎을 조금 더 접었어요 */)], [{tilt: 0.2}, BL(114 /* 상체를 세웠어요 */)], [{alz: 0.36}, BL(126 /* 팔의 높이를 낮췄어요 */)]],
+  b_frappe: [[{llz: -0.26}, BL(127 /* 다리를 옆으로 더 뻗었어요 */)], [{lean: -0.15}, BL(128 /* 중심을 바로잡았어요 */)], [{alz: -0.34}, BL(116 /* 왼팔 높이를 맞췄어요 */)]],
+  b_releve: [[{dy: -0.06, toeL: -0.8, toeR: -0.8}, BL(129 /* 뒤꿈치를 올렸어요 */)], [{alz: -0.4}, BL(130 /* 팔을 귀 옆으로 올렸어요 */)], [{lean: 0.16}, BL(131 /* 몸의 중심을 바로잡았어요 */)]],
+  b_battement: [[{llx: 0.31}, BL(132 /* 차는 다리의 높이를 맞췄어요 */)], [{tilt: -0.2}, BL(133 /* 등을 세웠어요 */)], [{alz: -0.34}, BL(134 /* 팔을 어깨 높이로 맞췄어요 */)]],
+  releve: [[{arz: -0.39}, BL(135 /* 오른팔을 둥글게 올렸어요 */)], [{lean: 0.16}, BL(93 /* 상체를 가운데로 맞췄어요 */)], [{alz: -0.34}, BL(116 /* 왼팔 높이를 맞췄어요 */)]],
+  arabesque: [[{lrx: -0.35}, BL(136 /* 뒷다리 높이를 맞췄어요 */)], [{tilt: 0.22}, BL(137 /* 가슴을 조금 더 들었어요 */)], [{arz: -0.39}, BL(138 /* 옆으로 뻗은 팔을 올렸어요 */)]],
+  pirouette: [[{lean: 0.13}, BL(139 /* 회전축을 세웠어요 */)], [{arx: 0.38}, BL(140 /* 양팔을 같은 높이로 모았어요 */)], [{kneeR: -0.49}, BL(141 /* 오른쪽 무릎을 더 접었어요 */)]],
+  saute: [[{alz: 0.4}, BL(142 /* 두 팔의 각도를 맞췄어요 */)], [{lean: -0.14}, BL(143 /* 점프할 때 중심을 맞췄어요 */)], [{lrz: 0.23}, BL(144 /* 오른쪽 다리를 모았어요 */)]],
+  jete: [[{llx: 0.31}, BL(145 /* 앞다리를 길게 뻗었어요 */)], [{lrx: -0.31}, BL(136 /* 뒷다리 높이를 맞췄어요 */)], [{arz: -0.36}, BL(146 /* 오른팔을 올렸어요 */)]],
 };
 const PARTS = [
-  { key: 'mat', name: '매트', icon: '🧘', poses: [['sit', '바르게 앉기'], ['reach', '앞으로 숙이기'], ['straddle', '다리 벌려 스트레칭'], ['reach', '앞으로 숙이기']] },
-  { key: 'wall', name: '벽 스트레칭', icon: '🧱', poses: [['wall_legs', '벽에 다리 올리기'], ['wall_split', '벽에 다리 대고 일자 스트레칭']] },
-  { key: 'barre', name: '바', icon: '🩰', poses: [['b_plie', '플리에'], ['b_tendu', '탕뒤'], ['b_releve', '를르베'], ['b_battement', '그랑 바트망']] },
-  { key: 'center', name: '센터', icon: '✨', poses: [['releve', '포르 드 브라'], ['arabesque', '아라베스크'], ['pirouette', '피루엣'], ['arabesque', '아라베스크']] },
+  { key: 'mat', name: BL(147 /* 매트 */), icon: '🧘', poses: [['sit', BL(148 /* 바르게 앉기 */)], ['reach', BL(149 /* 앞으로 숙이기 */)], ['straddle', BL(150 /* 다리 벌려 스트레칭 */)], ['reach', BL(149 /* 앞으로 숙이기 */)]] },
+  { key: 'wall', name: BL(151 /* 벽 스트레칭 */), icon: '🧱', poses: [['wall_legs', BL(152 /* 벽에 다리 올리기 */)], ['wall_split', BL(153 /* 벽에 다리 대고 일자 스트레칭 */)]] },
+  { key: 'barre', name: BL(154 /* 바 */), icon: '🩰', poses: [['b_plie', BL(155 /* 플리에 */)], ['b_tendu', BL(156 /* 탕뒤 */)], ['b_releve', BL(157 /* 를르베 */)], ['b_battement', BL(158 /* 그랑 바트망 */)]] },
+  { key: 'center', name: BL(159 /* 센터 */), icon: '✨', poses: [['releve', BL(160 /* 포르 드 브라 */)], ['arabesque', BL(161 /* 아라베스크 */)], ['pirouette', BL(162 /* 피루엣 */)], ['arabesque', BL(161 /* 아라베스크 */)]] },
 ];
 // 반 수준별 수업 내용 (실제 발레 클래스 순서를 따름)
 const SYLLABUS = [
   { // A반(유아): 놀이처럼 쉬운 동작
-    mat: [['point', '발끝 포인·플렉스'], ['straddle', '나비 자세로 무릎 펴기'], ['reach', '거북이처럼 숙이기'], ['straddle', '다리 벌려 스트레칭']],
-    wall: [['wall_legs', '매트 정리 · 벽에 다리 올리기'], ['wall_split', '벽에 다리 대고 일자 스트레칭 (잘하는 친구는 블록 오버스플릿)']],
-    barre: [['b_plie', '드미 플리에'], ['b_releve', '를르베(까치발)'], ['b_tendu', '탕뒤'], ['b_releve', '를르베(까치발)']],
-    center: [['releve', '포르 드 브라(팔 동작)'], ['saute', '소테(토끼 점프)'], ['releve', '까치발로 균형 잡기'], ['saute', '스킵 점프']] },
+    mat: [['point', BL(163 /* 발끝 포인·플렉스 */)], ['straddle', BL(164 /* 나비 자세로 무릎 펴기 */)], ['reach', BL(165 /* 거북이처럼 숙이기 */)], ['straddle', BL(150 /* 다리 벌려 스트레칭 */)]],
+    wall: [['wall_legs', BL(166 /* 매트 정리 · 벽에 다리 올리기 */)], ['wall_split', BL(167 /* 벽에 다리 대고 일자 스트레칭 (잘하는 친구는 블록 오 */)]],
+    barre: [['b_plie', BL(168 /* 드미 플리에 */)], ['b_releve', BL(169 /* 를르베(까치발) */)], ['b_tendu', BL(156 /* 탕뒤 */)], ['b_releve', BL(169 /* 를르베(까치발) */)]],
+    center: [['releve', BL(170 /* 포르 드 브라(팔 동작) */)], ['saute', BL(171 /* 소테(토끼 점프) */)], ['releve', BL(172 /* 까치발로 균형 잡기 */)], ['saute', BL(173 /* 스킵 점프 */)]] },
   { // B반(어린이): 기본기
-    mat: [['sit', '발목 풀기'], ['reach', '앞으로 숙이기'], ['side', '사이드 스트레칭'], ['reach', '등 펴고 숙이기']],
-    wall: [['wall_legs', '매트 정리 · 벽에 다리 올리기'], ['wall_split', '벽에 다리 대고 일자 스트레칭 (잘하는 친구는 블록 오버스플릿)']],
-    barre: [['b_plie', '플리에'], ['b_tendu', '탕뒤'], ['b_degage', '데가제'], ['b_rond', '롱 드 장브'], ['b_battement', '그랑 바트망'], ['b_releve', '를르베']],
-    center: [['releve', '포르 드 브라'], ['arabesque', '아라베스크'], ['saute', '소테 · 샹주망'], ['pirouette', '피루엣 연습']] },
+    mat: [['sit', BL(174 /* 발목 풀기 */)], ['reach', BL(149 /* 앞으로 숙이기 */)], ['side', BL(175 /* 사이드 스트레칭 */)], ['reach', BL(176 /* 등 펴고 숙이기 */)]],
+    wall: [['wall_legs', BL(166 /* 매트 정리 · 벽에 다리 올리기 */)], ['wall_split', BL(167 /* 벽에 다리 대고 일자 스트레칭 (잘하는 친구는 블록 오 */)]],
+    barre: [['b_plie', BL(155 /* 플리에 */)], ['b_tendu', BL(156 /* 탕뒤 */)], ['b_degage', BL(177 /* 데가제 */)], ['b_rond', BL(178 /* 롱 드 장브 */)], ['b_battement', BL(158 /* 그랑 바트망 */)], ['b_releve', BL(157 /* 를르베 */)]],
+    center: [['releve', BL(160 /* 포르 드 브라 */)], ['arabesque', BL(161 /* 아라베스크 */)], ['saute', BL(179 /* 소테 · 샹주망 */)], ['pirouette', BL(180 /* 피루엣 연습 */)]] },
   { // C반(전공): 콩쿠르 준비 수준
-    mat: [['reach', '전굴 스트레칭'], ['straddle', '스플릿'], ['reach', '등 스트레칭']],
-    wall: [['wall_legs', '매트 정리 · 벽에 다리 올리기'], ['wall_split', '벽에 다리 대고 일자 스트레칭 (잘하는 친구는 블록 오버스플릿)']],
-    barre: [['b_plie', '플리에'], ['b_tendu', '탕뒤'], ['b_degage', '데가제'], ['b_rond', '롱 드 장브'], ['b_fondu', '퐁뒤'], ['b_frappe', '프라페'], ['b_battement', '그랑 바트망'], ['b_releve', '를르베 밸런스']],
-    center: [['arabesque', '아다지오'], ['pirouette', '피루엣'], ['saute', '프티 알레그로'], ['jete', '그랑 주테'], ['pirouette', '푸에테']] },
+    mat: [['reach', BL(181 /* 전굴 스트레칭 */)], ['straddle', BL(182 /* 스플릿 */)], ['reach', BL(183 /* 등 스트레칭 */)]],
+    wall: [['wall_legs', BL(166 /* 매트 정리 · 벽에 다리 올리기 */)], ['wall_split', BL(167 /* 벽에 다리 대고 일자 스트레칭 (잘하는 친구는 블록 오 */)]],
+    barre: [['b_plie', BL(155 /* 플리에 */)], ['b_tendu', BL(156 /* 탕뒤 */)], ['b_degage', BL(177 /* 데가제 */)], ['b_rond', BL(178 /* 롱 드 장브 */)], ['b_fondu', BL(184 /* 퐁뒤 */)], ['b_frappe', BL(185 /* 프라페 */)], ['b_battement', BL(158 /* 그랑 바트망 */)], ['b_releve', BL(186 /* 를르베 밸런스 */)]],
+    center: [['arabesque', BL(187 /* 아다지오 */)], ['pirouette', BL(162 /* 피루엣 */)], ['saute', BL(188 /* 프티 알레그로 */)], ['jete', BL(189 /* 그랑 주테 */)], ['pirouette', BL(190 /* 푸에테 */)]] },
   { // D반(성인): 취미반
-    mat: [['sit', '호흡과 자세 정렬'], ['hamstring', '햄스트링 스트레칭']],
-    wall: [['wall_legs', '매트 정리 · 벽에 다리 올리기'], ['wall_split', '벽에 다리 대고 일자 스트레칭 (잘하는 친구는 블록 오버스플릿)']],
-    barre: [['b_plie', '플리에'], ['b_tendu', '탕뒤'], ['b_degage', '데가제'], ['b_rond', '롱 드 장브'], ['b_battement', '그랑 바트망'], ['b_releve', '를르베']],
-    center: [['releve', '포르 드 브라'], ['arabesque', '아다지오'], ['saute', '소테'], ['pirouette', '피루엣']] },
+    mat: [['sit', BL(191 /* 호흡과 자세 정렬 */)], ['hamstring', BL(192 /* 햄스트링 스트레칭 */)]],
+    wall: [['wall_legs', BL(166 /* 매트 정리 · 벽에 다리 올리기 */)], ['wall_split', BL(167 /* 벽에 다리 대고 일자 스트레칭 (잘하는 친구는 블록 오 */)]],
+    barre: [['b_plie', BL(155 /* 플리에 */)], ['b_tendu', BL(156 /* 탕뒤 */)], ['b_degage', BL(177 /* 데가제 */)], ['b_rond', BL(178 /* 롱 드 장브 */)], ['b_battement', BL(158 /* 그랑 바트망 */)], ['b_releve', BL(157 /* 를르베 */)]],
+    center: [['releve', BL(160 /* 포르 드 브라 */)], ['arabesque', BL(187 /* 아다지오 */)], ['saute', BL(193 /* 소테 */)], ['pirouette', BL(162 /* 피루엣 */)]] },
 ];
 // 수업 시간표: 오후에 시작해서 성인반은 저녁에 한다
 const CLOCK = [
-  { t: '오후 12:30', sky: 0xbfe6ff, pane: 0xd9f0ff, light: 0.68 },   // 수업 전
-  { t: '오후 3:30', sky: 0xbfe6ff, pane: 0xd9f0ff, light: 0.68 },   // 첫 수업
-  { t: '오후 4:40', sky: 0xd6e2f2, pane: 0xe6eefa, light: 0.66 },
-  { t: '오후 6:00', sky: 0xffc7a3, pane: 0xffdcc4, light: 0.62 },   // 노을
-  { t: '저녁 7:30', sky: 0x26304f, pane: 0x3a4670, light: 0.58 },   // 밤
+  { t: BL(194 /* 오후 12:30 */), sky: 0xbfe6ff, pane: 0xd9f0ff, light: 0.68 },   // 수업 전
+  { t: BL(195 /* 오후 3:30 */), sky: 0xbfe6ff, pane: 0xd9f0ff, light: 0.68 },   // 첫 수업
+  { t: BL(196 /* 오후 4:40 */), sky: 0xd6e2f2, pane: 0xe6eefa, light: 0.66 },
+  { t: BL(197 /* 오후 6:00 */), sky: 0xffc7a3, pane: 0xffdcc4, light: 0.62 },   // 노을
+  { t: BL(198 /* 저녁 7:30 */), sky: 0x26304f, pane: 0x3a4670, light: 0.58 },   // 밤
 ];
 // 자리 배치: 거울 앞(z < -3)은 선생님 자리라 비워 두고, 그 뒤로 연습실에 들어가는 만큼 채운다
 const COLS = [-4.0, -2.6, -5.4, -1.2, -6.8, 0.2, -8.2]; // 가운데 줄부터 채운다 (옆 사람과 1.4m 간격)
@@ -195,8 +195,8 @@ let S = null; // 저장되는 상태
 const newState = () => ({ day: 1, money: 300, rep: 10, tuition: 8, up: {}, flyers: 0, students: [], trophies: 0, won: false, stars: 0, tier: 0, alumni: [], deco: { wall: 'pink', uniform: '', owned: {} } });
 const CLASS_CAP = [12, 20, 28, 40, 45]; // 학원 등급이 오를수록 한 반에 등록할 수 있는 학생 수가 늘어난다
 const perClass = () => CLASS_CAP[Math.min(S.tier || 0, CLASS_CAP.length - 1)];
-const DOW = ['월', '화', '수', '목', '금', '토', '일'];
-const DAYS = { MWF: [[0, 2, 4], '월·수·금'], TTS: [[1, 3, 5], '화·목·토'], WEEK: [[0, 1, 2, 3, 4], '월~금 매일'], WKND: [[5, 6], '토·일'] }; // 수업 요일
+const DOW = [BL(199 /* 월 */), BL(200 /* 화 */), BL(201 /* 수 */), BL(202 /* 목 */), BL(203 /* 금 */), BL(204 /* 토 */), BL(205 /* 일 */)];
+const DAYS = { MWF: [[0, 2, 4], BL(206 /* 월·수·금 */)], TTS: [[1, 3, 5], BL(207 /* 화·목·토 */)], WEEK: [[0, 1, 2, 3, 4], BL(208 /* 월~금 매일 */)], WKND: [[5, 6], BL(209 /* 토·일 */)] }; // 수업 요일
 const dow = () => (S.day - 1) % 7;
 const attendsToday = st => (DAYS[st.days] || DAYS.WEEK)[0].includes(dow());
 const pickDays = (st, r) => st.age === 'teen' ? ['WEEK', 'MWF', 'TTS'][r % 3] : st.age === 'adult' ? ['MWF', 'TTS', 'WKND'][r % 3] : ['MWF', 'TTS'][r % 2];
@@ -257,7 +257,7 @@ const texMat = tex => new THREE.MeshLambertMaterial({ map: tex });
 
 // ───────── 건물 ─────────
 const PANE = new THREE.MeshBasicMaterial({ color: 0xd9f0ff }); // 창밖 색 (시간에 따라 바뀜)
-let clockLabel = '오후 3:00';
+let clockLabel = BL(210 /* 오후 3:00 */);
 function setClock(i) { const c = CLOCK[Math.min(i, CLOCK.length - 1)]; clockLabel = c.t; scene.background.set(c.sky); PANE.color.set(c.pane); hemi.intensity = c.light; }
 const H = 3.2, T = 0.2, WALL = M(0xfff1ec), WAINS = M(0xf6bfd0), RAIL = M(0xffffff);
 function wall(x1, z1, x2, z2) { // 축에 나란한 벽 + 아래 분홍 패널 + 몰딩
@@ -356,11 +356,11 @@ function poster(emoji, caption, bg, x, y, z, ry) {
   grp.add(new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.28, 0.04), M(0xe3b55a)));
   const p = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.18), new THREE.MeshBasicMaterial({ map: tex })); p.position.z = 0.025; grp.add(p);
 }
-poster('🦢', '백조의 호수', ['#7fb4f0', '#c9a7f5'], -7, 2.05, 6.86, Math.PI);
-poster('🎄', '호두까기 인형', ['#f08fb0', '#f7c59f'], -4, 2.05, 6.86, Math.PI);
-poster('🌙', '지젤', ['#6a6fd0', '#f0a8d0'], -1, 2.05, 6.86, Math.PI);
-poster('🩰', '꿈을 향해!', ['#f79ac0', '#ffd59e'], 9.86, 2.05, 5.2, -Math.PI / 2);
-poster('👑', '잠자는 숲속의 미녀', ['#b78cf0', '#ffb3c8'], 9.86, 2.05, 2.2, -Math.PI / 2);
+poster('🦢', BL(211 /* 백조의 호수 */), ['#7fb4f0', '#c9a7f5'], -7, 2.05, 6.86, Math.PI);
+poster('🎄', BL(212 /* 호두까기 인형 */), ['#f08fb0', '#f7c59f'], -4, 2.05, 6.86, Math.PI);
+poster('🌙', BL(213 /* 지젤 */), ['#6a6fd0', '#f0a8d0'], -1, 2.05, 6.86, Math.PI);
+poster('🩰', BL(214 /* 꿈을 향해! */), ['#f79ac0', '#ffd59e'], 9.86, 2.05, 5.2, -Math.PI / 2);
+poster('👑', BL(215 /* 잠자는 숲속의 미녀 */), ['#b78cf0', '#ffb3c8'], 9.86, 2.05, 2.2, -Math.PI / 2);
 function plant(x, z, parent = scene) {
   const add = (geo, c, y, sy = 1) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); m.scale.y = sy; parent.add(m); };
   add(new THREE.CylinderGeometry(0.2, 0.15, 0.4, 10), 0xffffff, 0.2); add(new THREE.SphereGeometry(0.4, 10, 8), 0x5fae6a, 0.85, 1.4); add(new THREE.SphereGeometry(0.1, 8, 6), 0xff8fb4, 1.25);
@@ -384,9 +384,9 @@ const SEATS = [2.95, 3.55, 4.15, 4.75, 7.2, 7.8, 8.4, 9.0].map(x => [x, 6.32]); 
 // 로비: 수업 시간표
 { const tex = canvasTex(512, 330, (g) => {
     g.fillStyle = '#fffaf2'; g.fillRect(0, 0, 512, 330); g.strokeStyle = '#e4699a'; g.lineWidth = 12; g.strokeRect(0, 0, 512, 330);
-    g.fillStyle = '#c2457a'; g.font = 'bold 40px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.fillText('수업 시간표', 256, 62);
+    g.fillStyle = '#c2457a'; g.font = 'bold 40px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.fillText(BL(216 /* 수업 시간표 */), 256, 62);
     g.font = 'bold 30px "Malgun Gothic", sans-serif';
-    [['A반 (유아)', '오후 3:30'], ['B반 (어린이)', '오후 4:40'], ['C반 (전공)', '오후 6:00'], ['D반 (성인)', '저녁 7:30']].forEach(([a, b], i) => {
+    [[BL(217 /* A반 (유아) */), BL(195 /* 오후 3:30 */)], [BL(218 /* B반 (어린이) */), BL(196 /* 오후 4:40 */)], [BL(219 /* C반 (전공) */), BL(197 /* 오후 6:00 */)], [BL(220 /* D반 (성인) */), BL(198 /* 저녁 7:30 */)]].forEach(([a, b], i) => {
       const y = 122 + i * 52; g.fillStyle = i % 2 ? '#fde3ec' : '#fff0f5'; g.fillRect(30, y - 34, 452, 46);
       g.fillStyle = '#4a2c3a'; g.textAlign = 'left'; g.fillText(a, 50, y); g.textAlign = 'right'; g.fillText(b, 462, y);
     });
@@ -430,8 +430,8 @@ box(0.4, 2.0, 1.8, 9.7, 1.0, -3.3, 0xb9824f, true);                             
 for (let row = 0; row < 4; row++) for (let k = 0; k < 9; k++) box(0.2, 0.26 + ((row * 3 + k) % 3) * 0.04, 0.15, 9.52, 0.3 + row * 0.47, -4.06 + k * 0.19, [0xf8a5c2, 0xa5d8f8, 0xc3b1f0, 0xa8e6c1, 0xffd59e, 0xff9f6b][(row * 2 + k) % 6]);
 { const tex = canvasTex(512, 330, (g) => {                                                                                    // 게시판
     g.fillStyle = '#d9a86c'; g.fillRect(0, 0, 512, 330); g.strokeStyle = '#8a5a3a'; g.lineWidth = 16; g.strokeRect(0, 0, 512, 330);
-    g.font = 'bold 34px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#5a3524'; g.fillText('📌 학원 게시판', 256, 56);
-    [['학생 기록부', '#fff3a8', 40, 90], ['🎭 발표회', '#ffc9de', 270, 80], ['🏆 콩쿠르', '#bfe6ff', 60, 205], ['🎓 승급 심사', '#c9f2c9', 280, 200]].forEach(([t, c, x, y], i) => {
+    g.font = 'bold 34px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#5a3524'; g.fillText(BL(221 /* 📌 학원 게시판 */), 256, 56);
+    [[BL(222 /* 학생 기록부 */), '#fff3a8', 40, 90], [BL(223 /* 🎭 발표회 */), '#ffc9de', 270, 80], [BL(224 /* 🏆 콩쿠르 */), '#bfe6ff', 60, 205], [BL(225 /* 🎓 승급 심사 */), '#c9f2c9', 280, 200]].forEach(([t, c, x, y], i) => {
       g.save(); g.translate(x + 95, y + 50); g.rotate((i % 2 ? 1 : -1) * 0.05); g.fillStyle = c; g.fillRect(-95, -50, 190, 100);
       g.fillStyle = '#4a2c3a'; g.font = 'bold 28px "Malgun Gothic", sans-serif'; g.fillText(t, 0, 10); g.fillStyle = '#e0486e'; g.beginPath(); g.arc(0, -38, 7, 0, 7); g.fill(); g.restore();
     });
@@ -541,7 +541,7 @@ const stageSigns = {};
   }
   add(new THREE.BoxGeometry(3.4, 0.75, 0.6), 0x2b2230, 0, 0.38, 2.9, judges); add(new THREE.BoxGeometry(3.5, 0.05, 0.7), 0xe3b55a, 0, 0.78, 2.9, judges); // 심사위원석
   for (const x of [-1.1, 0, 1.1]) { add(new THREE.SphereGeometry(0.17, 10, 8), 0xf2d2bd, x, 1.05, 3.45, judges); add(new THREE.SphereGeometry(0.185, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), 0x3a2a22, x, 1.06, 3.47, judges); add(new THREE.BoxGeometry(0.46, 0.5, 0.26), 0x222230, x, 0.7, 3.45, judges); add(new THREE.BoxGeometry(0.3, 0.02, 0.2), 0xffffff, x, 0.82, 2.9, judges); }
-  for (const [k, text] of [['recital', '🎭 발레 아카데미 발표회'], ['contest', '🏆 전국 발레 콩쿠르'], ['audition', '🎓 국립발레단 입단 오디션']]) {
+  for (const [k, text] of [['recital', BL(226 /* 🎭 발레 아카데미 발표회 */)], ['contest', BL(227 /* 🏆 전국 발레 콩쿠르 */)], ['audition', BL(228 /* 🎓 국립발레단 입단 오디션 */)]]) {
     const tex = canvasTex(1024, 128, (g) => { g.fillStyle = '#5a1024'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#ffe9a8'; g.font = 'bold 72px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 68); });
     stageSigns[k] = add(new THREE.PlaneGeometry(8, 1), new THREE.MeshBasicMaterial({ map: tex }), 0, 6.4, 1.67);
   }
@@ -568,10 +568,10 @@ function wallSign(text, x, y, z, ry, sx = 1) {
   const m = shape(new THREE.PlaneGeometry(2, 0.5), new THREE.MeshBasicMaterial({ map: tex }), x, y, z); m.rotation.y = ry; m.scale.x = sx;
 }
 box(2.1, 0.6, 0.1, 6, 3.3, 10.15, 0xc2457a);
-wallSign('♪ 발레 아카데미', 6, 3.3, 10.21, 0);
-wallSign('연습실 →', 2.13, 2.75, 3.8, Math.PI / 2);
-wallSign('원장실', 8.6, 2.75, 0.13, 0);
-wallSign('여자 탈의실', 3.0, 2.75, 0.13, 0, 0.56); wallSign('남자 탈의실', 5.0, 2.75, 0.13, 0, 0.56);
+wallSign(BL(229 /* ♪ 발레 아카데미 */), 6, 3.3, 10.21, 0);
+wallSign(BL(230 /* 연습실 → */), 2.13, 2.75, 3.8, Math.PI / 2);
+wallSign(BL(231 /* 원장실 */), 8.6, 2.75, 0.13, 0);
+wallSign(BL(232 /* 여자 탈의실 */), 3.0, 2.75, 0.13, 0, 0.56); wallSign(BL(233 /* 남자 탈의실 */), 5.0, 2.75, 0.13, 0, 0.56);
 
 // ───────── 무용수(학생/방문객/강사) ─────────
 const dancers = [];
@@ -969,24 +969,24 @@ const mouse = { x: -1, y: -1 };
 canvas.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
 // 사람을 클릭하면 존댓말로 인사한다
 const HELLO = {
-  tot: ['안녕하세요, 원장님!', '원장님 안녕하세요~!', '안녕하세요! 반가워요!'],
-  kid: ['안녕하세요, 원장님!', '원장님, 안녕하세요!', '안녕하세요! 오늘도 열심히 할게요!'],
-  teen: ['안녕하세요, 원장님.', '원장님, 안녕하세요!', '안녕하세요. 오늘도 잘 부탁드려요.'],
-  adult: ['안녕하세요, 원장님.', '안녕하세요! 오늘도 잘 부탁드립니다.', '원장님, 안녕하세요.'],
-  guardian: ['안녕하세요, 원장님.', '안녕하세요. 잘 부탁드립니다.', '원장님, 늘 감사합니다.'],
-  teacher: ['안녕하세요, 원장님!', '원장님, 안녕하세요.'],
+  tot: [BL(234 /* 안녕하세요, 원장님! */), BL(235 /* 원장님 안녕하세요~! */), BL(236 /* 안녕하세요! 반가워요! */)],
+  kid: [BL(234 /* 안녕하세요, 원장님! */), BL(237 /* 원장님, 안녕하세요! */), BL(238 /* 안녕하세요! 오늘도 열심히 할게요! */)],
+  teen: [BL(239 /* 안녕하세요, 원장님. */), BL(237 /* 원장님, 안녕하세요! */), BL(240 /* 안녕하세요. 오늘도 잘 부탁드려요. */)],
+  adult: [BL(239 /* 안녕하세요, 원장님. */), BL(241 /* 안녕하세요! 오늘도 잘 부탁드립니다. */), BL(242 /* 원장님, 안녕하세요. */)],
+  guardian: [BL(239 /* 안녕하세요, 원장님. */), BL(243 /* 안녕하세요. 잘 부탁드립니다. */), BL(244 /* 원장님, 늘 감사합니다. */)],
+  teacher: [BL(234 /* 안녕하세요, 원장님! */), BL(242 /* 원장님, 안녕하세요. */)],
 };
 function say() {} // 머리 위 말풍선은 쓰지 않는다 (말은 화면 글자로 보여 준다)
 // 두 번째부터는 인사 대신 수다를 떤다
 const CHAT = {
-  tot: ['선생님, 저 오늘 토끼 점프 제일 높이 뛸 거예요!', '어제 꿈에서 공주님 발레 했어요!', '선생님, 제 튀튀 예쁘죠?', '저 이제 까치발 오래 서요!', '끝나고 엄마가 아이스크림 사 준댔어요!'],
-  kid: ['선생님, 저 집에서 스트레칭 매일 했어요!', '오늘 급식에 떡볶이 나왔어요!', '피루엣 두 바퀴 돌고 싶어요!', '발표회 때 주인공 하고 싶어요.', '토슈즈는 언제 신어요, 선생님?', '어제 발레 영상 열 번 봤어요!'],
-  teen: ['콩쿠르 작품, 조금만 더 봐 주실 수 있을까요?', '요즘 턴이 잘 안 돼서 고민이에요.', '예고 입시 준비를 시작하려고요.', '어제 발레단 공연 보고 왔는데 정말 멋졌어요.', '발등 힘을 기르려고 밴드 운동을 하고 있어요.'],
-  adult: ['퇴근하고 오는 발레가 요즘 제일 큰 낙이에요.', '어깨가 많이 펴졌다는 말을 들었어요!', '다리 찢기는 언제쯤 될까요, 하하.', '어릴 때 꿈이 발레리나였거든요.', '회사 동료한테도 여기 추천했어요.'],
-  guardian: ['우리 아이가 집에서도 발레 얘기만 해요.', '요즘 아이 자세가 정말 좋아졌어요.', '선생님들이 꼼꼼히 봐 주셔서 감사해요.', '발표회가 벌써 기대돼요.', '학원이 예뻐서 기다리는 시간도 좋아요.'],
-  teacher: ['오늘 아이들 컨디션이 좋아 보여요.', '제가 뒷줄을 더 꼼꼼히 볼게요.', '원장님, 오늘도 잘 부탁드립니다!'],
+  tot: [BL(245 /* 선생님, 저 오늘 토끼 점프 제일 높이 뛸 거예요! */), BL(246 /* 어제 꿈에서 공주님 발레 했어요! */), BL(247 /* 선생님, 제 튀튀 예쁘죠? */), BL(248 /* 저 이제 까치발 오래 서요! */), BL(249 /* 끝나고 엄마가 아이스크림 사 준댔어요! */)],
+  kid: [BL(250 /* 선생님, 저 집에서 스트레칭 매일 했어요! */), BL(251 /* 오늘 급식에 떡볶이 나왔어요! */), BL(252 /* 피루엣 두 바퀴 돌고 싶어요! */), BL(253 /* 발표회 때 주인공 하고 싶어요. */), BL(254 /* 토슈즈는 언제 신어요, 선생님? */), BL(255 /* 어제 발레 영상 열 번 봤어요! */)],
+  teen: [BL(256 /* 콩쿠르 작품, 조금만 더 봐 주실 수 있을까요? */), BL(257 /* 요즘 턴이 잘 안 돼서 고민이에요. */), BL(258 /* 예고 입시 준비를 시작하려고요. */), BL(259 /* 어제 발레단 공연 보고 왔는데 정말 멋졌어요. */), BL(260 /* 발등 힘을 기르려고 밴드 운동을 하고 있어요. */)],
+  adult: [BL(261 /* 퇴근하고 오는 발레가 요즘 제일 큰 낙이에요. */), BL(262 /* 어깨가 많이 펴졌다는 말을 들었어요! */), BL(263 /* 다리 찢기는 언제쯤 될까요, 하하. */), BL(264 /* 어릴 때 꿈이 발레리나였거든요. */), BL(265 /* 회사 동료한테도 여기 추천했어요. */)],
+  guardian: [BL(266 /* 우리 아이가 집에서도 발레 얘기만 해요. */), BL(267 /* 요즘 아이 자세가 정말 좋아졌어요. */), BL(268 /* 선생님들이 꼼꼼히 봐 주셔서 감사해요. */), BL(269 /* 발표회가 벌써 기대돼요. */), BL(270 /* 학원이 예뻐서 기다리는 시간도 좋아요. */)],
+  teacher: [BL(271 /* 오늘 아이들 컨디션이 좋아 보여요. */), BL(272 /* 제가 뒷줄을 더 꼼꼼히 볼게요. */), BL(273 /* 원장님, 오늘도 잘 부탁드립니다! */)],
 };
-const speakerOf = d => d.kind === 'guardian' ? (d.child ? d.child.name + ' ' + parentOf(d.child) : '보호자') : d.kind === 'teacher' ? '보조 강사' : d.data ? d.data.name : '';
+const speakerOf = d => d.kind === 'guardian' ? (d.child ? d.child.name + ' ' + parentOf(d.child) : BL(274 /* 보호자 */)) : d.kind === 'teacher' ? BL(275 /* 보조 강사 */) : d.data ? d.data.name : '';
 // 머리, 몸통, 팔과 다리의 실제 위치로 판정한다. 옷이나 머리에 닿은 경우를 우선한다.
 function pickDancer(cx, cy) {
   ndc.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2);
@@ -1023,7 +1023,7 @@ function pickDancer(cx, cy) {
 let drag=null,dragged=false;
 function classView(on){
   drag=null;dragged=false;
-  $('help').textContent=on?'화면을 끌어 둘러보기 · 다른 자세를 찾아 학생을 터치하세요':'왼쪽 버튼으로 자동 이동  ·  ▲ 앞으로  ▼ 뒤로  ◀▶ 돌기';
+  $('help').textContent=on?BL(276 /* 화면을 끌어 둘러보기 · 다른 자세를 찾아 학생을 터치 */):BL(277 /* 왼쪽 버튼으로 자동 이동 · ▲ 앞으로 ▼ 뒤로 ◀▶  */);
   $('volumeBox').hidden=!on;
   $('lessonControls').hidden=!on;
   if(!on)$('hintRings').replaceChildren();
@@ -1093,7 +1093,7 @@ canvas.addEventListener('click', e => {
     } else if (d.trouble > 0 && d.mistake && !d.fixShow) {
       if (teacherNpc && teacherNpc.job === d) helperHome();
       fixStudent(d, false);
-    } else showFeedback(d, '지금 자세가 좋아요', false);
+    } else showFeedback(d, BL(278 /* 지금 자세가 좋아요 */), false);
     return;
   }
   if (petCat(e.clientX, e.clientY)) return;
@@ -1111,7 +1111,7 @@ canvas.addEventListener('click', e => {
   if(!d)return;
   const who = d.kind === 'guardian' ? 'guardian' : d.kind === 'teacher' ? 'teacher' : (d.data && d.data.age) || 'kid';
   const child = who === 'tot' || who === 'kid' || who === 'teen', first = !d.greeted; d.greeted = true;
-  if (first) toast(child ? '원장님: "안녕~ 👋"' : '원장님: "안녕하세요 🙂"'); // 아이에게는 "안녕", 어른에게는 "안녕하세요"
+  if (first) toast(child ? BL(279 /* 원장님: "안녕~ 👋" */) : BL(280 /* 원장님: "안녕하세요 🙂" */)); // 아이에게는 "안녕", 어른에게는 "안녕하세요"
   d.greetT = 1.8; tone(660, 0.18, 0.05, 'sine');
   const line = first ? pick(HELLO[who]) : pick(CHAT[who]);
   setTimeout(() => toast(`${speakerOf(d)}: "${line}"`), first ? 900 : 0); // 원장이 먼저 말하고, 조금 뒤에 대답한다
@@ -1165,7 +1165,7 @@ function petMoka(){
   cat.petTime=2.15;
   if(phase==='prep'&&!flags.cat){
     flags.cat=1; all(x=>x.sat=clamp(x.sat+1,0,100));
-    toast('🐾 모카가 손에 볼을 비벼요. 전원 만족도 +1');
+    toast(BL(281 /* 🐾 모카가 손에 볼을 비벼요. 전원 만족도 +1 */));
   }
 }
 function updateCat(dt,t) {
@@ -1214,8 +1214,8 @@ const care=createCare({gestures,
   visit(options){ensureEvening();drag=null;dragged=false;evening.outing().begin(options);}
 });
 function homeStatus(message=''){
-  const items=[homeActions.done('wash')?'✓ 세수':'세수',homeActions.done('eat')?'✓ 식사':'식사'];
-  const hint=phase==='home'?'침대를 눌러 잠들기':S.cover?'강사 수업 중 · 침대에서 쉬기':'현관문을 눌러 출근';
+  const items=[homeActions.done('wash')?BL(282 /* ✓ 세수 */):BL(283 /* 세수 */),homeActions.done('eat')?BL(284 /* ✓ 식사 */):BL(285 /* 식사 */)];
+  const hint=phase==='home'?BL(286 /* 침대를 눌러 잠들기 */):S.cover?BL(287 /* 강사 수업 중 · 침대에서 쉬기 */):BL(288 /* 현관문을 눌러 출근 */);
   setObjective(message || care.now()+'  ·  '+items.join(' · ')+'  |  '+hint);
 }
 const routineKey=k=>k+(care.data().slot||'');
@@ -1223,36 +1223,36 @@ const homeActions={
   view:cam=>gestures.view(cam),
   paused:()=>uiOpen,
   done:k=>!!S.routine?.[routineKey(k)],
-  start:k=>homeStatus(k==='toilet'?'화장실 이용 중…':k==='wash'?'세수하는 중…':care.now()+' 식사 중…'),
+  start:k=>homeStatus(k==='toilet'?BL(289 /* 화장실 이용 중… */):k==='wash'?BL(290 /* 세수하는 중… */):care.now()+BL(291 /* 식사 중… */)),
   blooms:()=>S.garden?.flowers||0,
   garden(){
     const pot=S.garden ||= {flowers:0};
-    if(pot.watered===S.day)return homeStatus('오늘은 이미 물을 줬어요. 잎이 싱싱해요!');
+    if(pot.watered===S.day)return homeStatus(BL(292 /* 오늘은 이미 물을 줬어요. 잎이 싱싱해요! */));
     pot.watered=S.day;pot.flowers=Math.min(6,pot.flowers+1);save();
-    homeStatus('화분에 물을 줬어요. 꽃이 '+pot.flowers+'송이 피었어요.');
+    homeStatus(BL(293 /* 화분에 물을 줬어요. 꽃이 */)+pot.flowers+BL(294 /* 송이 피었어요. */));
   },
   lounge(){
-    const report=S.cover?.report || '오늘의 수업을 떠올리며 잠깐 쉬어 가요.';
-    const notes=['처음 발레화를 신은 날, 나는 신발 끈만 한참 바라봤다. 오늘은 아이들이 내 손을 잡고 첫발을 뗀다.',
-      '창가에 비친 내 모습이 음악보다 반 박자 늦었다. 웃음이 났다. 내일도 한 번 더 춰 봐야지.',
-      '연습실 문을 닫는데 복도 끝에서 작은 발소리가 들렸다. “선생님, 내일 또 올게요!”'];
-    showPanel('<h2>거실에서 한숨 돌리기</h2><p>'+report+'</p>',[
-      {label:'따뜻한 차 마시기',small:'소파에 앉아 잠시 쉬어요',fn:()=>{closePanel();evening.tea();}},
-      {label:'책 한 쪽 읽기',fn:()=>showPanel('<h2>연습실 창가에서</h2><p>'+notes[S.day%notes.length]+'</p>',[{label:'책 덮기',fn:closePanel}])},
-      {label:'탁자 위 화분에 물 주기',disabled:S.garden?.watered===S.day,fn:()=>{closePanel();homeActions.garden();}},
-      {label:'다시 일어나기',sub:true,fn:closePanel}
+    const report=S.cover?.report || BL(295 /* 오늘의 수업을 떠올리며 잠깐 쉬어 가요. */);
+    const notes=[BL(296 /* 처음 발레화를 신은 날, 나는 신발 끈만 한참 바라봤다 */),
+      BL(297 /* 창가에 비친 내 모습이 음악보다 반 박자 늦었다. 웃음 */),
+      BL(298 /* 연습실 문을 닫는데 복도 끝에서 작은 발소리가 들렸다. */)];
+    showPanel(BL(299 /* 거실에서 한숨 돌리기 */)+report+'</p>',[
+      {label:BL(300 /* 따뜻한 차 마시기 */),small:BL(301 /* 소파에 앉아 잠시 쉬어요 */),fn:()=>{closePanel();evening.tea();}},
+      {label:BL(302 /* 책 한 쪽 읽기 */),fn:()=>showPanel(BL(303 /* 연습실 창가에서 */)+notes[S.day%notes.length]+'</p>',[{label:BL(304 /* 책 덮기 */),fn:closePanel}])},
+      {label:BL(305 /* 탁자 위 화분에 물 주기 */),disabled:S.garden?.watered===S.day,fn:()=>{closePanel();homeActions.garden();}},
+      {label:BL(306 /* 다시 일어나기 */),sub:true,fn:closePanel}
     ]);
   },
-  complete(k){ (S.routine ||= {})[routineKey(k)]=true;save();homeStatus(k==='tea'?'따뜻한 차를 마시고 잠깐 쉬었어요.':''); },
+  complete(k){ (S.routine ||= {})[routineKey(k)]=true;save();homeStatus(k==='tea'?BL(307 /* 따뜻한 차를 마시고 잠깐 쉬었어요. */):''); },
   computer:day=>openDesktop(day&&!S.cover),
-  requestRest:()=>canCover()?offerCover():homeStatus('강사를 고용하면 수업을 맡기고 낮잠을 잘 수 있어요.'),
+  requestRest:()=>canCover()?offerCover():homeStatus(BL(308 /* 강사를 고용하면 수업을 맡기고 낮잠을 잘 수 있어요. */)),
   care:()=>care.open(),slot:()=>care.data().slot,covered:()=>!!S.cover,
   before: (slot,fn)=>care.confirmAdvance(slot,fn),
   rested(){
     care.rest();
     const night=care.data().slot===2;
     phase=night?'home':'morning';
-    S.cover.report=night?'“수업을 모두 마치고 문까지 잠갔어요. 푹 쉬세요!”':'“오늘 순서표 잘 받았어요. 출석부터 제가 챙길게요.”';
+    S.cover.report=night?BL(309 /* “수업을 모두 마치고 문까지 잠갔어요. 푹 쉬세요!” */):BL(310 /* “오늘 순서표 잘 받았어요. 출석부터 제가 챙길게요.” */);
     save();return !night;
   }
 };
@@ -1262,9 +1262,9 @@ function rememberHome(){
 }
 function offerCover(){
   if(!canCover())return;
-  showPanel('<h2>강사에게 맡기기</h2><p>“원장님, 제가 오늘 남은 수업을 순서표대로 진행하고 문까지 잠글게요.”</p><p>출석과 수강료는 그대로 정산하고 강사 일급은 한 번만 나가요. 오늘 남은 방문 상담은 다음으로 미뤄져요.</p>',[
-    {label:'수업을 맡기고 집에서 쉬기',fn:delegateDay},
-    {label:'직접 수업하기',sub:true,fn:closePanel}
+  showPanel(BL(311 /* 강사에게 맡기기 “원장님, 제가 오늘 남은 수업을 순서 */),[
+    {label:BL(312 /* 수업을 맡기고 집에서 쉬기 */),fn:delegateDay},
+    {label:BL(313 /* 직접 수업하기 */),sub:true,fn:closePanel}
   ]);
 }
 function delegateDay(){
@@ -1293,7 +1293,7 @@ function delegateDay(){
     groups++;count+=group.length;done.add(j);
   }
   cur=null;clearDay();doorOpen=false;
-  S.cover={groups,count,report:'“오늘 '+groups+'개 반, '+count+'명 수업은 제가 맡을게요.”'};
+  S.cover={groups,count,report:BL(314 /* “오늘 */)+groups+BL(315 /* 개 반, */)+count+BL(316 /* 명 수업은 제가 맡을게요.” */)};
   rememberHome();closePanel();
   if(atHome){evening.stay();homeStatus();}
   else walkHome();
@@ -1301,9 +1301,9 @@ function delegateDay(){
 // 하루 마무리: 현관문을 잠그고 불을 끈다
 function closeToday() { // 휴무일에도 집에서 잠들면 정산한다.
   const c = weekClosed();
-  showPanel(`<h2>🛌 오늘은 문 닫기</h2><p>오늘(${DOW[dow()]}요일) 수업을 쉬고 집으로 돌아갑니다.</p><ul><li>오늘 수업 요일인 학생 ${S.students.filter(attendsToday).length}명은 쉬어요 (수강료 수입 없음)</li><li>임대료와 급여는 그대로 나가요</li><li>푹 쉬어서 전원 만족도 +1</li></ul><p>이번 주에 쉰 날: <b>${c} / 2일</b></p>`, [
-    { label: '네, 오늘은 쉴래요', fn: () => { care.confirmAdvance(2,()=>{closePanel(); S.wkClosed=c+1; flags.closed=true; lockUp();}); } },
-    { label: '아니요, 문을 열게요', sub: true, fn: closePanel }]);
+  showPanel(BL(317 /* 🛌 오늘은 문 닫기 오늘(@0요일) 수업을 쉬고 집으 */, (DOW[dow()]), (S.students.filter(attendsToday).length), (c)), [
+    { label: BL(318 /* 네, 오늘은 쉴래요 */), fn: () => { care.confirmAdvance(2,()=>{closePanel(); S.wkClosed=c+1; flags.closed=true; lockUp();}); } },
+    { label: BL(319 /* 아니요, 문을 열게요 */), sub: true, fn: closePanel }]);
 }
 let evening = null;
 function lockUp() {
@@ -1339,7 +1339,7 @@ function ensureEvening() {
       },
       onSleep() { phase = 'sleep'; document.body.classList.add('sleeping'); },
       onFinish() { endDay(); },
-      onCommute(){phase='commute';setObjective('출근길 · 발레학원으로');},
+      onCommute(){phase='commute';setObjective(BL(320 /* 출근길 · 발레학원으로 */));},
       onAcademy(){delete S.morning;startDay();}
     });
   }
@@ -1355,8 +1355,8 @@ function walkHome() {
   stopMusic(); closePanel(); phase = 'street';
   $('toasts').replaceChildren(); $('feedback').className = '';
   document.body.classList.add('evening');
-  setObjective(S.cover?'강사에게 맡기고 집에 가는 길':'퇴근길  ·  불이 켜진 우리 집으로');
-  $('help').textContent = '방향키 또는 WASD로 이동  ·  바닥을 눌러 걷기';
+  setObjective(S.cover?BL(321 /* 강사에게 맡기고 집에 가는 길 */):BL(322 /* 퇴근길 · 불이 켜진 우리 집으로 */));
+  $('help').textContent = BL(323 /* 방향키 또는 WASD로 이동 · 바닥을 눌러 걷기 */);
   evening.begin(!!S.cover && care.data().slot<2);
 }
 function collide() {
@@ -1467,7 +1467,7 @@ function showPanel(html, buttons) {
 }
 function closePanel() { $('overlay').style.display = 'none'; uiOpen = false; }
 function updateHud() {
-  $('hud').innerHTML = `<small>🏫 ${TIERS[S.tier || 0]}</small><br>📅 <b>${S.day}일차 (${DOW[dow()]})</b> · 🕒 ${clockLabel}<br>💰 자금 <b>${Math.round(S.money)}만원</b><br>⭐ 평판 <b>${Math.round(S.rep)}</b> / 100<br>🩰 학생 <b>${S.students.length}</b>명 · 오늘 <b>${S.students.filter(attendsToday).length}</b>명<br>${CLASSES.map((c, j) => c.name[0] + '반 ' + inClass(j).length).join(' · ')}<br>🏆 <b>${S.trophies}</b> · ⭐ <b>${S.stars || 0}</b> · 🎯 ${missions.filter(m => m.done).length}/3`;
+  $('hud').innerHTML = BL(324 /* 🏫 @0 📅 @1일차 (@2) · 🕒 @3 💰  */, (TIERS[S.tier || 0]), (S.day), (DOW[dow()]), (clockLabel), (Math.round(S.money)), (Math.round(S.rep)), (S.students.length), (S.students.filter(attendsToday).length), (CLASSES.map((c, j) => c.name[0] + BL(325 /* 반 */) + inClass(j).length).join(' · ')), (S.trophies), (S.stars || 0), (missions.filter(m => m.done).length));
 }
 const setObjective = t => { $('objective').textContent = t; };
 
@@ -1486,7 +1486,7 @@ const nextClass = () => { // 다음에 수업할 반. 이미 연습실에 모인
 const studioClear = () => !dancers.some(d => d.st === 'leave' && d.g.position.x < 2);
 const rec = name => today[name] || (today[name] = { fixed: 0, missed: 0, attended: false, prank: 0, called: false, hurt: false, toldHurt: false });
 const naughtyOf = st => st.age === 'adult' ? 0 : (st.naughty === undefined ? 0.2 : st.naughty); // 장난기 (어른은 장난치지 않는다)
-const parentOf = st => hashName(st.name + '보호자') % 5 < 2 ? '아버지' : '어머니';
+const parentOf = st => hashName(st.name + '보호자') % 5 < 2 ? BL(326 /* 아버지 */) : BL(327 /* 어머니 */);
 const prankList = () => S.students.filter(x => today[x.name] && today[x.name].prank > 0 && !today[x.name].called); // 오늘 장난쳤는데 아직 연락 안 한 학생
 let prankTimer = 0, fallTimer = 0;
 // 이름표 대신 말하는 학생의 머리 위에만 짧은 대사를 띄운다.
@@ -1495,27 +1495,27 @@ function startMischief(d,key,list){
     .sort((a,b)=>a.g.position.distanceToSquared(d.g.position)-b.g.position.distanceToSquared(d.g.position))[0];
   const part=PARTS[cur.part].name, little=d.data.age==='tot';
   const chatter={
-    mat:little?'너도 발에 리본 있어?':'끝나고 뭐 먹으러 갈래?',
-    wall:'저기 봐, 내 그림자 진짜 길어!',
-    barre:'너 어제 그 영상 봤어?',
-    center:little?'나랑 같이 빙글빙글 돌자!':'끝나고 우리 둘이 영상 찍자!'
+    mat:little?BL(328 /* 너도 발에 리본 있어? */):BL(329 /* 끝나고 뭐 먹으러 갈래? */),
+    wall:BL(330 /* 저기 봐, 내 그림자 진짜 길어! */),
+    barre:BL(331 /* 너 어제 그 영상 봤어? */),
+    center:little?BL(332 /* 나랑 같이 빙글빙글 돌자! */):BL(333 /* 끝나고 우리 둘이 영상 찍자! */)
   };
   const moves={
-    mat:['feet','발장난','발끝으로 인형 놀이를 했어요','내 발이 서로 인사한다!','발끝부터 다시 해 볼게요.'],
-    wall:['feet','다리 흔들기','스트레칭 중에 다리를 번갈아 흔들었어요','하나, 둘! 자전거다!','다리 가만히 둘게요.'],
-    barre:['drum','바 두드리기','바를 손으로 두드리며 소리를 냈어요','두두두, 딱!','이제 바를 살짝 잡을게요.'],
-    center:['bird','동작 바꾸기','동작을 따라 하지 않고 양팔로 날갯짓을 했어요','이렇게 하면 날아갈 것 같아!','다시 순서대로 할게요.']
+    mat:['feet',BL(334 /* 발장난 */),BL(335 /* 발끝으로 인형 놀이를 했어요 */),BL(336 /* 내 발이 서로 인사한다! */),BL(337 /* 발끝부터 다시 해 볼게요. */)],
+    wall:['feet',BL(338 /* 다리 흔들기 */),BL(339 /* 스트레칭 중에 다리를 번갈아 흔들었어요 */),BL(340 /* 하나, 둘! 자전거다! */),BL(341 /* 다리 가만히 둘게요. */)],
+    barre:['drum',BL(342 /* 바 두드리기 */),BL(343 /* 바를 손으로 두드리며 소리를 냈어요 */),BL(344 /* 두두두, 딱! */),BL(345 /* 이제 바를 살짝 잡을게요. */)],
+    center:['bird',BL(346 /* 동작 바꾸기 */),BL(347 /* 동작을 따라 하지 않고 양팔로 날갯짓을 했어요 */),BL(348 /* 이렇게 하면 날아갈 것 같아! */),BL(349 /* 다시 순서대로 할게요. */)]
   };
   const options=[moves[key]];
-  if(near)options.push(['talk','수다','옆 친구에게 자꾸 말을 걸었어요',chatter[key],'네, 쉬는 시간에 얘기할게요.']);
-  if(key!=='wall')options.push(['mirror','딴짓','거울을 보며 계속 손을 흔들었어요','거울 속 나한테 안녕!','선생님 볼게요!']);
+  if(near)options.push(['talk',BL(350 /* 수다 */),BL(351 /* 옆 친구에게 자꾸 말을 걸었어요 */),chatter[key],BL(352 /* 네, 쉬는 시간에 얘기할게요. */)]);
+  if(key!=='wall')options.push(['mirror',BL(353 /* 딴짓 */),BL(354 /* 거울을 보며 계속 손을 흔들었어요 */),BL(355 /* 거울 속 나한테 안녕! */),BL(356 /* 선생님 볼게요! */)]);
   if(d.data.age==='teen'){
-    const lines={feet:'어제 연습한 스텝이 이거였나?',mirror:'잠깐, 머리가 풀렸나 봐.',bird:'아까 그 안무 팔이 이렇게였나?',drum:'이 리듬 어디서 들어봤는데…'};
+    const lines={feet:BL(357 /* 어제 연습한 스텝이 이거였나? */),mirror:BL(358 /* 잠깐, 머리가 풀렸나 봐. */),bird:BL(359 /* 아까 그 안무 팔이 이렇게였나? */),drum:BL(360 /* 이 리듬 어디서 들어봤는데… */)};
     for(const opt of options){
       if(lines[opt[0]])opt[3]=lines[opt[0]];
-      if(opt[0]==='feet')opt[2]='다른 스텝을 연습하느라 다리를 계속 움직였어요';
-      if(opt[0]==='mirror')opt[2]='거울을 보며 머리를 만지느라 수업에 집중하지 못했어요';
-      if(opt[0]==='bird')opt[2]='다른 안무를 하느라 순서를 놓쳤어요';
+      if(opt[0]==='feet')opt[2]=BL(361 /* 다른 스텝을 연습하느라 다리를 계속 움직였어요 */);
+      if(opt[0]==='mirror')opt[2]=BL(362 /* 거울을 보며 머리를 만지느라 수업에 집중하지 못했어요 */);
+      if(opt[0]==='bird')opt[2]=BL(363 /* 다른 안무를 하느라 순서를 놓쳤어요 */);
     }
   }
   const fresh=options.filter(o=>o[0]!==cur.lastIncident);
@@ -1525,25 +1525,25 @@ function startMischief(d,key,list){
   cur.lastIncident=kind;cur.incident=true;
   d.mischief={kind,title,words,reply,side};d.prank=10;
   const entry=rec(d.data.name);entry.prank++;entry.called=false;
-  entry.behavior=part+' 시간에 '+action;
-  toast('💬 '+d.data.name+' · '+title+' 중이에요. 학생을 눌러 주세요.');
+  entry.behavior=part+BL(364 /* 시간에 */)+action;
+  toast('💬 '+d.data.name+' · '+title+BL(365 /* 중이에요. 학생을 눌러 주세요. */));
 }
 const littleMoments=[
-  {cry:true,title:'눈물이 뚝뚝',words:'엄마 보고 싶어요…',options:[
-    ['창문 너머에서 보호자랑 손 흔들기','저기 있다! 저 이제 할 수 있어요.'],
-    ['옆에 앉아 같이 숨을 고르기','선생님, 조금만 더 옆에 있어 주세요.']]},
-  {title:'풀린 발레화 끈',words:'선생님, 발레화가 자꾸 벗겨져요.',options:[
-    ['끈을 다시 묶고 끝을 넣어 주기','발에 딱 붙었어요!'],
-    ['옆에서 혼자 묶는 걸 도와주기','토끼 귀 두 개… 제가 묶었어요!']]},
-  {cry:true,title:'따라 하기 어려워요',words:'저만 자꾸 반대로 해요…',options:[
-    ['옆에 앉아 같은 방향으로 보여 주기','아, 이쪽이구나!'],
-    ['한 동작씩 나눠서 같이 해 보기','천천히 하니까 돼요!']]},
-  {title:'목마른 꼬마',words:'선생님, 물 마셔도 돼요?',options:[
-    ['물병을 건네고 잠깐 쉬기','꿀꺽! 이제 괜찮아요.'],
-    ['친구들도 다 같이 물 마시기','우리 다 같이 마시니까 소풍 같아요!']]},
-  {cry:true,title:'친구와 속상한 일',words:'친구가 제 자리에 앉았어요…',options:[
-    ['둘이 함께 매트 자리를 다시 찾아보기','여기 제 매트네요!'],
-    ['서로 하고 싶은 말을 들어 주기','몰랐구나… 같이 앉자.']]}
+  {cry:true,title:BL(366 /* 눈물이 뚝뚝 */),words:BL(367 /* 엄마 보고 싶어요… */),options:[
+    [BL(368 /* 창문 너머에서 보호자랑 손 흔들기 */),BL(369 /* 저기 있다! 저 이제 할 수 있어요. */)],
+    [BL(370 /* 옆에 앉아 같이 숨을 고르기 */),BL(371 /* 선생님, 조금만 더 옆에 있어 주세요. */)]]},
+  {title:BL(372 /* 풀린 발레화 끈 */),words:BL(373 /* 선생님, 발레화가 자꾸 벗겨져요. */),options:[
+    [BL(374 /* 끈을 다시 묶고 끝을 넣어 주기 */),BL(375 /* 발에 딱 붙었어요! */)],
+    [BL(376 /* 옆에서 혼자 묶는 걸 도와주기 */),BL(377 /* 토끼 귀 두 개… 제가 묶었어요! */)]]},
+  {cry:true,title:BL(378 /* 따라 하기 어려워요 */),words:BL(379 /* 저만 자꾸 반대로 해요… */),options:[
+    [BL(380 /* 옆에 앉아 같은 방향으로 보여 주기 */),BL(381 /* 아, 이쪽이구나! */)],
+    [BL(382 /* 한 동작씩 나눠서 같이 해 보기 */),BL(383 /* 천천히 하니까 돼요! */)]]},
+  {title:BL(384 /* 목마른 꼬마 */),words:BL(385 /* 선생님, 물 마셔도 돼요? */),options:[
+    [BL(386 /* 물병을 건네고 잠깐 쉬기 */),BL(387 /* 꿀꺽! 이제 괜찮아요. */)],
+    [BL(388 /* 친구들도 다 같이 물 마시기 */),BL(389 /* 우리 다 같이 마시니까 소풍 같아요! */)]]},
+  {cry:true,title:BL(390 /* 친구와 속상한 일 */),words:BL(391 /* 친구가 제 자리에 앉았어요… */),options:[
+    [BL(392 /* 둘이 함께 매트 자리를 다시 찾아보기 */),BL(393 /* 여기 제 매트네요! */)],
+    [BL(394 /* 서로 하고 싶은 말을 들어 주기 */),BL(395 /* 몰랐구나… 같이 앉자. */)]]}
 ];
 function startLittleMoment(list){
   if(flags.littleMoment||cur.part!==0||cur.step!==1||cur.incident)return;
@@ -1569,7 +1569,7 @@ function comfort(d){
       d.worry=null;d.face.material.map=faceTexture(d.eye,d.boy);
       d.data.sat=clamp(d.data.sat+2,0,100);flags.cared=1;
       leave();chime();toast(d.data.name+' “'+response+'”');updateLessonControls();
-    }})),{label:'잠깐 뒤에 이야기하기',sub:true,fn:leave}
+    }})),{label:BL(396 /* 잠깐 뒤에 이야기하기 */),sub:true,fn:leave}
   ]);
 }
 function drawChatter(){
@@ -1580,7 +1580,7 @@ function drawChatter(){
   bubble.style.cursor=d.worry?'pointer':'default';
   bubble.onclick=d.worry?()=>comfort(d):null;
   d.head.getWorldPosition(tmpV);tmpV.y+=.35*d.scale;tmpV.project(camera);
-  const msg=d.worry?d.worry.words:d.prank>5?d.mischief.words:d.mischief.kind==='talk'?'잠깐만, 그래서 어떻게 됐어?':'히히… 한 번만 더!';
+  const msg=d.worry?d.worry.words:d.prank>5?d.mischief.words:d.mischief.kind==='talk'?BL(397 /* 잠깐만, 그래서 어떻게 됐어? */):BL(398 /* 히히… 한 번만 더! */);
   if(bubble.dataset.msg!==msg||bubble.dataset.name!==d.data.name){
     const who=document.createElement('b');who.textContent=d.data.name;
     bubble.replaceChildren(who,msg);bubble.dataset.msg=msg;bubble.dataset.name=d.data.name;
@@ -1601,7 +1601,7 @@ function applyUpgrades() {
     helperHome(); removeDancer(teacherNpc); teacherNpc = null;
   }
   if (S.up.teacher && !teacherNpc) {
-    teacherNpc = makeDancer(0x7986cb, 1.22, 21, '선생님'); teacherNpc.kind = 'teacher'; setOutfit(teacherNpc, true);
+    teacherNpc = makeDancer(0x7986cb, 1.22, 21, BL(399 /* 선생님 */)); teacherNpc.kind = 'teacher'; setOutfit(teacherNpc, true);
     teacherNpc.g.position.set(HELP_HOME[0], 0, HELP_HOME[1]); teacherNpc.faceY = 0; // 거울 앞 옆자리에서 학생 쪽을 본다
   }
   while (trophyGroup.children.length) trophyGroup.remove(trophyGroup.children[0]);
@@ -1630,7 +1630,7 @@ function spawnGuardian(st, x, z, childDancer) {
     const c = chSpot(childDancer);
     g.helping = childDancer; const dx = doorX(childDancer); g.path = [[6, 6.2], [dx, 1.4], [dx, -1.2], [c[0] + (st.boy ? 0.3 : 0.35), c[1] + 0.55]]; g.onArrive = () => { g.faceY = Math.PI * 1.25; };
     g.afterHelp = () => { g.helping = null; g.speed = 1.9; g.path = [[dx, -1.2], [dx, 1.4], sp]; g.onArrive = sit; };
-    toast(`${st.name} ${male ? '아버지가' : '어머니가'} 옷 갈아입는 걸 도와주러 ${st.boy ? '남자' : '여자'} 탈의실에 같이 들어가요.`);
+    toast(BL(401 /* @0 @1 옷 갈아입는 걸 도와주러 @2 탈의실에 같이 */, (st.name), (male ? BL(402 /* 아버지가 */) : BL(403 /* 어머니가 */)), (st.boy ? BL(404 /* 남자 */) : BL(405 /* 여자 */))));
   }
 }
 function goHomeNow(d, pre) { // 보호자가 있으면 소파로 가서 만난 뒤, 나란히 걸어 나간다
@@ -1642,8 +1642,8 @@ function goHomeNow(d, pre) { // 보호자가 있으면 소파로 가서 만난 �
   };
   const exit = () => { // 가끔 보호자가 "원장님, 잠깐만요!" 하고 면담을 청한다
     if (g && phase !== 'summary' && today[d.data.name] && today[d.data.name].attended && !dancers.some(x => x.talk) && Math.random() < 0.3) {
-      g.pose = 'stand'; g.faceY = Math.PI; g.talk = { t: 90, leave, child: d.data, cd: d }; say(g, '원장님, 잠깐만요!');
-      toast(`💬 ${d.data.name} ${parentOf(d.data)}가 면담을 원하세요. 왼쪽 아래 버튼을 눌러 주세요.`); return;
+      g.pose = 'stand'; g.faceY = Math.PI; g.talk = { t: 90, leave, child: d.data, cd: d }; say(g, BL(406 /* 원장님, 잠깐만요! */));
+      toast(BL(407 /* 💬 @0 @1가 면담을 원하세요. 왼쪽 아래 버튼을  */, (d.data.name), (parentOf(d.data)))); return;
     }
     leave();
   };
@@ -1669,7 +1669,7 @@ function spawnStudent(s, order) {
 function arriveClass(j) {
   arrived.add(j); let n = 0;
   presentIn(j).forEach(s => { if (!dancers.some(d => d.data === s && d.kind !== 'stage')) spawnStudent(s, n++); });
-  if (n) toast(`${CLASSES[j].icon} ${CLASSES[j].name} 친구들이 등원해요. 탈의실에서 옷을 갈아입어요.`);
+  if (n) toast(BL(408 /* @0 @1 친구들이 등원해요. 탈의실에서 옷을 갈아입어 */, (CLASSES[j].icon), (CLASSES[j].name)));
 }
 function goStudio(d) {
   d.st = 'toStudio'; d.speed = 2.2;
@@ -1684,7 +1684,7 @@ function goHome(d) {
 function updateFlow(dt) {
   if (phase === 'prep') { const n = nextClass(); if (n >= 0 && !arrived.has(n)) arriveClass(n); }
   updateMeeting();
-  for (const g of dancers) if (g.talk) { g.talk.t -= dt; if (g.talk.t <= 0) { const tk = g.talk; g.talk = null; toast(`${tk.child.name} ${parentOf(tk.child)}가 기다리다 그냥 가셨어요.`); tk.leave(); } } // 면담을 너무 오래 기다리게 하면 그냥 간다
+  for (const g of dancers) if (g.talk) { g.talk.t -= dt; if (g.talk.t <= 0) { const tk = g.talk; g.talk = null; toast(BL(409 /* @0 @1가 기다리다 그냥 가셨어요. */, (tk.child.name), (parentOf(tk.child)))); tk.leave(); } } // 면담을 너무 오래 기다리게 하면 그냥 간다
   for (const g of dancers) if (g.helping && !g.path.length && g.helping.st !== 'arrive' && g.helping.st !== 'changing') g.afterHelp(); // 아이가 다 갈아입으면 엄마는 소파로
   for (const d of studentDancers()) {
     if (d.st === 'changing') { d.timer -= dt; if (d.timer <= 0) { setOutfit(d, true); d.st = 'changed'; } }
@@ -1700,7 +1700,7 @@ function updateFlow(dt) {
 function rollAbsent() { // 가끔 결석 연락이 온다
   absent = new Set();
   if (S.day > 1) S.students.forEach(st => { if (attendsToday(st) && Math.random() < 0.07) absent.add(st.name); });
-  if (absent.size) setTimeout(() => toast(`📞 결석 연락: ${[...absent].join(', ')} (${pick(['감기', '가족 여행', '학교 행사', '배탈'])})`), 1200);
+  if (absent.size) setTimeout(() => toast(BL(410 /* 📞 결석 연락: @0 (@1) */, ([...absent].join(', ')), (pick([BL(411 /* 감기 */), BL(412 /* 가족 여행 */), BL(413 /* 학교 행사 */), BL(414 /* 배탈 */)])))), 1200);
 }
 function clearDay() { dancers.filter(d => d.kind !== 'teacher').forEach(removeDancer); visitors = []; }
 function startDay() {
@@ -1734,7 +1734,7 @@ function startDay() {
     d.path = [[6, 6.4], VSPOTS[i]];
     d.onArrive = () => {
       d.faceY = -Math.PI / 2; d.waiting = true;
-      if(trial){d.pose='hand';toast('🩰 '+name+' “선생님, 저 발레 체험하러 왔어요!”');}
+      if(trial){d.pose='hand';toast('🩰 '+name+BL(415 /* “선생님, 저 발레 체험하러 왔어요!” */));}
       refreshObjective();
     };
     visitors.push(d);
@@ -1742,7 +1742,7 @@ function startDay() {
   }
   player.x = 5.6; player.z = 2.4; player.yaw = -2.3; player.pitch = -0.08; player.dest = null; player.queue = [];
   updateHud(); refreshObjective(); save();
-  toast(`${S.day}일차 ${DOW[dow()]}요일입니다. 오늘 수업 학생 ${S.students.filter(attendsToday).length}명 · 방문객 ${n}명` + (dow() === 2 ? ' · 🍪 간식 데이!' : dow() === 4 ? ' · 🏅 주간 우수 학생 시상하는 날!' : dow() === 5 ? ' · 👨‍👩‍👧 토요 공개 수업!' : ''));
+  toast(BL(416 /* @0일차 @1요일입니다. 오늘 수업 학생 @2명 · 방 */, (S.day), (DOW[dow()]), (S.students.filter(attendsToday).length), (n)) + (dow() === 2 ? BL(417 /* · 🍪 간식 데이! */) : dow() === 4 ? BL(418 /* · 🏅 주간 우수 학생 시상하는 날! */) : dow() === 5 ? BL(419 /* · 👨‍👩‍👧 토요 공개 수업! */) : ''));
   if (S.day > 1 && S.students.length && Math.random() < 0.6) { // 아침 깜짝 이벤트
     const e = pick(EVENTS), run = o => () => { closePanel(); toast(o[1]()); updateHud(); save(); };
     showPanel(`<h2>${e.t}</h2><p>${e.d}</p>`, [{ label: e.a[0], fn: run(e.a) }, { label: e.b[0], fn: run(e.b) }]);
@@ -1751,51 +1751,51 @@ function startDay() {
 function refreshObjective() {
   if (phase === 'prep') {
     const n = nextClass();
-    if (visitors.some(d=>d.trial))setObjective('🩰 첫 발레 체험 · 로비에서 꼬마 손님을 맞아 주세요');
-    else if (visitors.length) setObjective(`방문객 ${visitors.length}명이 상담을 기다려요 · 왼쪽 아래 버튼을 눌러 보세요`);
-    else if (n >= 0) setObjective(`${CLASSES[n].icon} ${CLASSES[n].name} 차례 · 학생들이 매트에 모이면 수업을 시작하세요`);
-    else setObjective('오늘 수업이 모두 끝났어요 · 하루를 마무리하세요');
+    if (visitors.some(d=>d.trial))setObjective(BL(420 /* 🩰 첫 발레 체험 · 로비에서 꼬마 손님을 맞아 주세 */));
+    else if (visitors.length) setObjective(BL(421 /* 방문객 @0명이 상담을 기다려요 · 왼쪽 아래 버튼을  */, (visitors.length)));
+    else if (n >= 0) setObjective(BL(422 /* @0 @1 차례 · 학생들이 매트에 모이면 수업을 시작 */, (CLASSES[n].icon), (CLASSES[n].name)));
+    else setObjective(BL(423 /* 오늘 수업이 모두 끝났어요 · 하루를 마무리하세요 */));
   } else if (phase === 'class') {
-    const guide = cur.roll ? '출석을 확인하고 있어요' : cur.step < 0 ? '오른쪽 위에서 첫 동작을 눌러 주세요' :
-      cur.rev !== undefined ? '감사합니다, 선생님!' : cur.ending ? '사진을 찍고 마무리 인사를 해 보세요' :
-      cur.settle > 0 ? '학생들이 동작을 준비하고 있어요' :
-      lessonStudents().some(d => d.trouble) ? '자세가 다른 학생을 터치하세요' :
-      lessonStudents().some(d => d.fall || d.prank || d.worry) ? '도움이 필요한 학생이 있어요' : '모두 잘했어요! 다음 순서를 진행하세요';
+    const guide = cur.roll ? BL(424 /* 출석을 확인하고 있어요 */) : cur.step < 0 ? BL(425 /* 오른쪽 위에서 첫 동작을 눌러 주세요 */) :
+      cur.rev !== undefined ? BL(426 /* 감사합니다, 선생님! */) : cur.ending ? BL(427 /* 사진을 찍고 마무리 인사를 해 보세요 */) :
+      cur.settle > 0 ? BL(428 /* 학생들이 동작을 준비하고 있어요 */) :
+      lessonStudents().some(d => d.trouble) ? BL(429 /* 자세가 다른 학생을 터치하세요 */) :
+      lessonStudents().some(d => d.fall || d.prank || d.worry) ? BL(430 /* 도움이 필요한 학생이 있어요 */) : BL(431 /* 모두 잘했어요! 다음 순서를 진행하세요 */);
     setObjective(CLASSES[cur.idx].name + ' · ' + guide);
   }
 }
 // 학부모 면담: [질문, [대답, 만족도, 평판, 보호자 반응, 추가 효과]...]
 const TALKS = [
-  st => [`우리 ${st.name}, 요즘 수업은 잘 따라가고 있나요?`,
-    ['네, 요즘 자세가 눈에 띄게 좋아졌어요.', 6, 0.5, '정말요? 감사합니다, 원장님!'],
-    ['솔직히 집중이 조금 부족해요. 집에서 스트레칭을 도와주세요.', 2, 1, '솔직하게 말씀해 주셔서 믿음이 가요.'],
-    ['글쎄요, 잘 모르겠네요.', -6, -1, '…네, 알겠습니다.']],
-  st => ['집에서는 뭘 연습시키면 좋을까요?',
-    ['매일 10분씩 스트레칭만 꾸준히 해 주세요.', 4, 0.5, '그 정도면 할 수 있겠어요!', x => { x.skill = Math.round((x.skill + 0.6) * 10) / 10; }],
-    [st.age === 'tot' ? '토슈즈를 사서 매일 신겨 보세요.' : '하루 세 시간씩 연습시키세요.', -4, -0.5, '…그건 좀 무리 아닐까요?'],
-    ['집에서는 푹 쉬게 해 주세요.', 2, 0, '네, 그렇게 할게요.']],
-  st => ['아이가 가끔 발레 가기 싫다고 해요.',
-    ['수업에서 칭찬을 더 많이 해 줄게요. 작은 성공부터 느끼게 해 볼게요.', 7, 0.5, '신경 써 주셔서 감사해요.'],
-    ['억지로라도 보내셔야 해요.', -5, -0.5, '음… 생각해 볼게요.'],
-    ['잠깐 쉬어 가는 것도 방법이에요. 아이 마음이 먼저니까요.', 2, 1.5, '아이를 먼저 생각해 주시네요.']],
-  st => ['수강료가 조금 부담이 되네요…',
-    ['이번 한 번은 무료로 해 드릴게요.', 8, 0.5, '정말요? 너무 감사합니다!', () => { S.money -= S.tuition; }],
-    ['수업에서 무엇을 배우는지 자세히 설명해 드릴게요.', 3, 0.5, '그렇게 들으니 이해가 되네요.'],
-    ['어쩔 수 없죠.', -7, -1, '…알겠습니다.']],
-  st => ['콩쿠르에 한번 내보내 볼까 하는데, 어떨까요?',
-    st.skill >= 15 ? ['충분히 도전해 볼 만해요. 같이 준비해 봐요!', 6, 1, '원장님만 믿을게요!'] : ['아직은 기본기를 더 다지는 게 좋아요. 때가 되면 꼭 말씀드릴게요.', 4, 1, '정확히 봐 주셔서 감사해요.'],
-    st.skill >= 15 ? ['아직 멀었어요.', -5, -0.5, '그런가요… 아쉽네요.'] : ['지금 당장 나가도 1등이에요!', -3, -1, '정말요? …조금 과장이신 것 같은데요.'],
-    ['아이가 원하는지 먼저 물어봐 주세요.', 3, 0.5, '맞아요, 아이한테 물어볼게요.']],
-  st => ['다른 학원으로 옮길까 고민하고 있어요.',
-    [`${st.name}의 성장 기록을 보여 드릴게요. 처음보다 이만큼 늘었어요.`, 8, 1, '이렇게 꼼꼼히 봐 주시는 줄 몰랐어요. 계속 다닐게요!'],
-    ['붙잡지는 않겠습니다.', -9, -1, '…그러시군요.'],
-    ['수강료를 조금 깎아 드릴게요. (-10만원)', 5, 0, '그럼 조금 더 다녀 볼게요.', () => { S.money -= 10; }]],
+  st => [BL(432 /* 우리 @0, 요즘 수업은 잘 따라가고 있나요? */, (st.name)),
+    [BL(433 /* 네, 요즘 자세가 눈에 띄게 좋아졌어요. */), 6, 0.5, BL(434 /* 정말요? 감사합니다, 원장님! */)],
+    [BL(435 /* 솔직히 집중이 조금 부족해요. 집에서 스트레칭을 도와주 */), 2, 1, BL(436 /* 솔직하게 말씀해 주셔서 믿음이 가요. */)],
+    [BL(437 /* 글쎄요, 잘 모르겠네요. */), -6, -1, BL(438 /* …네, 알겠습니다. */)]],
+  st => [BL(439 /* 집에서는 뭘 연습시키면 좋을까요? */),
+    [BL(440 /* 매일 10분씩 스트레칭만 꾸준히 해 주세요. */), 4, 0.5, BL(441 /* 그 정도면 할 수 있겠어요! */), x => { x.skill = Math.round((x.skill + 0.6) * 10) / 10; }],
+    [st.age === 'tot' ? BL(442 /* 토슈즈를 사서 매일 신겨 보세요. */) : BL(443 /* 하루 세 시간씩 연습시키세요. */), -4, -0.5, BL(444 /* …그건 좀 무리 아닐까요? */)],
+    [BL(445 /* 집에서는 푹 쉬게 해 주세요. */), 2, 0, BL(446 /* 네, 그렇게 할게요. */)]],
+  st => [BL(447 /* 아이가 가끔 발레 가기 싫다고 해요. */),
+    [BL(448 /* 수업에서 칭찬을 더 많이 해 줄게요. 작은 성공부터 느 */), 7, 0.5, BL(449 /* 신경 써 주셔서 감사해요. */)],
+    [BL(450 /* 억지로라도 보내셔야 해요. */), -5, -0.5, BL(451 /* 음… 생각해 볼게요. */)],
+    [BL(452 /* 잠깐 쉬어 가는 것도 방법이에요. 아이 마음이 먼저니까 */), 2, 1.5, BL(453 /* 아이를 먼저 생각해 주시네요. */)]],
+  st => [BL(454 /* 수강료가 조금 부담이 되네요… */),
+    [BL(455 /* 이번 한 번은 무료로 해 드릴게요. */), 8, 0.5, BL(456 /* 정말요? 너무 감사합니다! */), () => { S.money -= S.tuition; }],
+    [BL(457 /* 수업에서 무엇을 배우는지 자세히 설명해 드릴게요. */), 3, 0.5, BL(458 /* 그렇게 들으니 이해가 되네요. */)],
+    [BL(459 /* 어쩔 수 없죠. */), -7, -1, BL(460 /* …알겠습니다. */)]],
+  st => [BL(461 /* 콩쿠르에 한번 내보내 볼까 하는데, 어떨까요? */),
+    st.skill >= 15 ? [BL(462 /* 충분히 도전해 볼 만해요. 같이 준비해 봐요! */), 6, 1, BL(463 /* 원장님만 믿을게요! */)] : [BL(464 /* 아직은 기본기를 더 다지는 게 좋아요. 때가 되면 꼭  */), 4, 1, BL(465 /* 정확히 봐 주셔서 감사해요. */)],
+    st.skill >= 15 ? [BL(466 /* 아직 멀었어요. */), -5, -0.5, BL(467 /* 그런가요… 아쉽네요. */)] : [BL(468 /* 지금 당장 나가도 1등이에요! */), -3, -1, BL(469 /* 정말요? …조금 과장이신 것 같은데요. */)],
+    [BL(470 /* 아이가 원하는지 먼저 물어봐 주세요. */), 3, 0.5, BL(471 /* 맞아요, 아이한테 물어볼게요. */)]],
+  st => [BL(472 /* 다른 학원으로 옮길까 고민하고 있어요. */),
+    [BL(473 /* @0의 성장 기록을 보여 드릴게요. 처음보다 이만큼 늘 */, (st.name)), 8, 1, BL(474 /* 이렇게 꼼꼼히 봐 주시는 줄 몰랐어요. 계속 다닐게요! */)],
+    [BL(475 /* 붙잡지는 않겠습니다. */), -9, -1, BL(476 /* …그러시군요. */)],
+    [BL(477 /* 수강료를 조금 깎아 드릴게요. (-10만원) */), 5, 0, BL(478 /* 그럼 조금 더 다녀 볼게요. */), () => { S.money -= 10; }]],
 ];
 const MEET = { seat: [6.68, -1.5], me: [8.35, -1.5] }; // 원장실 소파 자리 · 맞은편 원장 자리 (가운데에 찻상)
 function startMeeting(g) { // "원장실에서 이야기하시죠" → 보호자는 원장실 소파에 앉고, 원장은 테이블 맞은편에 선다
   const tk = g.talk; if (!tk || tk.meeting) return;
   tk.meeting = true; tk.t = 999; seatUsed[g.seat] = false;
-  toast(`원장님: "${parentOf(tk.child)}, 원장실에서 편하게 이야기하시죠." ${tk.child.name}는 로비에서 기다려요.`);
+  toast(BL(479 /* 원장님: "@0, 원장실에서 편하게 이야기하시죠." @ */, (parentOf(tk.child)), (tk.child.name)));
   g.pose = 'stand'; g.speed = 2.3; g.path = [[8.6, 0.9], [8.6, -0.9], [7.4, -1.1], MEET.seat]; g.onArrive = () => { g.faceY = Math.PI / 2; g.pose = 'chair'; };
   goPoint('office', MEET.me[0], MEET.me[1], Math.PI / 2);
 }
@@ -1809,46 +1809,46 @@ function parentTalk(g) {
   const tk = g.talk, st = tk.child, who = parentOf(st), [q, ...ans] = pick(TALKS)(st);
   tk.t = 999; tk.asked = true; // 이야기하는 동안은 기다린다
   const order = ans.map((a, i) => i).sort(() => Math.random() - 0.5);
-  showPanel(`<h2>💬 ${st.name} ${who} 면담</h2><p>${who}: "${q}"</p><p>어떻게 대답할까요?</p>`, order.map(i => ({ label: ans[i][0], fn: () => {
+  showPanel(BL(480 /* 💬 @0 @1 면담 @2: "@3" 어떻게 대답할까요 */, (st.name), (who), (who), (q)), order.map(i => ({ label: ans[i][0], fn: () => {
     const a = ans[i]; flags.talked = 1; st.sat = clamp(st.sat + a[1], 0, 100); S.rep = clamp(S.rep + a[2], 0, 100); if (a[4]) a[4](st);
     updateHud(); save();
-    showPanel(`<h2>💬 ${st.name} ${who} 면담</h2><p>${who}: "${a[3]}"</p><p>${st.name} 만족도 ${a[1] >= 0 ? '+' : ''}${a[1]}${a[2] ? ' · 평판 ' + (a[2] > 0 ? '+' : '') + a[2] : ''}</p>`, [{ label: '안녕히 가세요', fn: () => { closePanel(); toast(`${who}가 로비에서 기다리는 ${st.name}에게 돌아가요.`); // 면담을 마치고 아이에게 돌아간 뒤 함께 집으로
+    showPanel(BL(481 /* 💬 @0 @1 면담 @2: "@3" @4 만족도 @5 */, (st.name), (who), (who), (a[3]), (st.name), (a[1] >= 0 ? '+' : ''), (a[1]), (a[2] ? BL(482 /* · 평판 */) + (a[2] > 0 ? '+' : '') + a[2] : '')), [{ label: BL(483 /* 안녕히 가세요 */), fn: () => { closePanel(); toast(BL(484 /* @0가 로비에서 기다리는 @1에게 돌아가요. */, (who), (st.name))); // 면담을 마치고 아이에게 돌아간 뒤 함께 집으로
       const c = tk.cd.g.position; g.pose = 'stand'; g.speed = 2.3; g.path = [[7.4, -1.1], [8.6, -0.9], [8.6, 0.9], [c.x + 0.7, c.z]]; g.onArrive = () => { g.talk = null; tk.leave(); }; } }]);
   } })));
 }
 // ───────── 오늘의 미션 (매일 3개, 달성하면 ⭐별) ─────────
-const TIERS = ['동네 발레학원', '구립 발레학원', '시립 발레 아카데미', '국립 발레 학교', '세계적인 발레 명문'];
+const TIERS = [BL(485 /* 동네 발레학원 */), BL(486 /* 구립 발레학원 */), BL(487 /* 시립 발레 아카데미 */), BL(488 /* 국립 발레 학교 */), BL(489 /* 세계적인 발레 명문 */)];
 const TIER_COST = [500, 1500, 4000, 9000];
 const tierMult = () => 1 + 0.3 * (S.tier || 0);
 const MISSION_POOL = [
-  { text: '자세 교정을 직접 4번 해 주기', goal: 4, get: () => stats.fixed },
-  { text: '한 파트의 동작을 모두 지도하기', goal: 1, get: () => flags.partsLed || 0 },
-  { text: '학생이 3명 이상 담긴 사진 찍기', goal: 1, get: () => flags.photo3 ? 1 : 0 },
-  { text: '학부모 면담 1번 하기', goal: 1, get: () => flags.talked || 0 },
-  { text: '학생과 함께 마지막 포즈 완성하기', goal: 1, get: () => flags.finale || 0 },
-  { text: '순서 설명을 3번 해 주기', goal: 3, get: () => flags.explains || 0 },
-  { text: '새 학생 1명 등록시키기', enrollment:true, goal: 1, get: () => flags.enrolled || 0 },
-  { text: '넘어지거나 장난치는 학생 1명 돌봐 주기', goal: 1, get: () => flags.cared || 0 },
-  { text: '학원 밖 길고양이 모카 쓰다듬기', goal: 1, get: () => flags.cat || 0 },
-  { text: '학생이나 보호자 5명과 인사 나누기', goal: 5, get: () => dancers.filter(d => d.greeted).length + (flags.greetGone || 0) },
+  { text: BL(490 /* 자세 교정을 직접 4번 해 주기 */), goal: 4, get: () => stats.fixed },
+  { text: BL(491 /* 한 파트의 동작을 모두 지도하기 */), goal: 1, get: () => flags.partsLed || 0 },
+  { text: BL(492 /* 학생이 3명 이상 담긴 사진 찍기 */), goal: 1, get: () => flags.photo3 ? 1 : 0 },
+  { text: BL(493 /* 학부모 면담 1번 하기 */), goal: 1, get: () => flags.talked || 0 },
+  { text: BL(494 /* 학생과 함께 마지막 포즈 완성하기 */), goal: 1, get: () => flags.finale || 0 },
+  { text: BL(495 /* 순서 설명을 3번 해 주기 */), goal: 3, get: () => flags.explains || 0 },
+  { text: BL(496 /* 새 학생 1명 등록시키기 */), enrollment:true, goal: 1, get: () => flags.enrolled || 0 },
+  { text: BL(497 /* 넘어지거나 장난치는 학생 1명 돌봐 주기 */), goal: 1, get: () => flags.cared || 0 },
+  { text: BL(498 /* 학원 밖 길고양이 모카 쓰다듬기 */), goal: 1, get: () => flags.cat || 0 },
+  { text: BL(499 /* 학생이나 보호자 5명과 인사 나누기 */), goal: 5, get: () => dancers.filter(d => d.greeted).length + (flags.greetGone || 0) },
 ];
 let missions = [], missionBonus = false;
 function rollMissions(n) { missions = MISSION_POOL.filter(m=>n||!m.enrollment).sort(() => Math.random() - 0.5).slice(0, 3).map(m => Object.assign({ done: false }, m)); missionBonus = false; }
 function checkMissions() {
   if (!S || phase === 'title' || !stats) return;
-  for (const m of missions) if (!m.done && m.get() >= m.goal) { m.done = true; S.stars = (S.stars || 0) + 1; toast(`🎯 미션 달성! "${m.text}" ⭐+1`); chime(); updateHud(); save(); }
-  if (!missionBonus && missions.length && missions.every(m => m.done)) { missionBonus = true; S.stars += 2; toast('🎉 오늘의 미션 3개 모두 달성! 보너스 ⭐+2'); updateHud(); save(); }
+  for (const m of missions) if (!m.done && m.get() >= m.goal) { m.done = true; S.stars = (S.stars || 0) + 1; toast(BL(500 /* 🎯 미션 달성! "@0" ⭐+1 */, (m.text))); chime(); updateHud(); save(); }
+  if (!missionBonus && missions.length && missions.every(m => m.done)) { missionBonus = true; S.stars += 2; toast(BL(501 /* 🎉 오늘의 미션 3개 모두 달성! 보너스 ⭐+2 */)); updateHud(); save(); }
 }
 function openMissions() { if (evening?.active || uiOpen || phase === 'title' || phase.startsWith('stage')) return; showMissions(); } // 오른쪽 아래 미션 버튼
 function showMissions() { // 다른 창(꾸미기 상점)에서 돌아올 때도 쓴다
   const rows = missions.map(m => `<tr><td>${m.done ? '✅' : '⬜'} ${m.text}</td><td>${Math.min(m.get(), m.goal)} / ${m.goal}</td></tr>`).join('');
-  showPanel(`<h2>🎯 오늘의 미션</h2><table>${rows}</table><p>미션 하나에 ⭐1개, 세 개를 모두 하면 ⭐2개를 더 받아요.<br>가진 별: <b>⭐ ${S.stars || 0}개</b> · 학원 등급: <b>🏫 ${TIERS[S.tier || 0]}</b></p>`, [
-    { label: '🎨 꾸미기 상점 (별로 사기)', fn: openDeco }, { label: '닫기', sub: true, fn: closePanel }]);
+  showPanel(BL(502 /* 🎯 오늘의 미션 @0 미션 하나에 ⭐1개, 세 개를  */, (rows), (S.stars || 0), (TIERS[S.tier || 0])), [
+    { label: BL(503 /* 🎨 꾸미기 상점 (별로 사기) */), fn: openDeco }, { label: BL(504 /* 닫기 */), sub: true, fn: closePanel }]);
 }
 // ───────── 꾸미기 상점 ─────────
-const WALL_THEMES = { pink: ['분홍 (기본)', 0xfff1ec, 0xf6bfd0, 0], sky: ['하늘색', 0xf0f6ff, 0xb7d3f2, 2], mint: ['민트', 0xf0fbf5, 0xb5e6cf, 2], lavender: ['라벤더', 0xf6f0ff, 0xcdb9f0, 2], peach: ['살구색', 0xfff4e6, 0xf7c9a3, 2] };
-const UNIFORMS = { '': ['자유 복장 (기본)', null, 0], pink: ['분홍 유니폼', 0xf7a8c4, 3], sky: ['하늘색 유니폼', 0x9fd0f5, 3], white: ['흰색 유니폼', 0xffffff, 3], black: ['검정 유니폼 (전공 느낌)', 0x3a3a46, 3] };
-const EXTRAS = { balloons: ['로비 풍선 장식', 3], chandelier: ['연습실 샹들리에', 4], flowers: ['거울 앞 꽃바구니', 2] };
+const WALL_THEMES = { pink: [BL(505 /* 분홍 (기본) */), 0xfff1ec, 0xf6bfd0, 0], sky: [BL(506 /* 하늘색 */), 0xf0f6ff, 0xb7d3f2, 2], mint: [BL(507 /* 민트 */), 0xf0fbf5, 0xb5e6cf, 2], lavender: [BL(508 /* 라벤더 */), 0xf6f0ff, 0xcdb9f0, 2], peach: [BL(509 /* 살구색 */), 0xfff4e6, 0xf7c9a3, 2] };
+const UNIFORMS = { '': [BL(510 /* 자유 복장 (기본) */), null, 0], pink: [BL(511 /* 분홍 유니폼 */), 0xf7a8c4, 3], sky: [BL(512 /* 하늘색 유니폼 */), 0x9fd0f5, 3], white: [BL(513 /* 흰색 유니폼 */), 0xffffff, 3], black: [BL(514 /* 검정 유니폼 (전공 느낌) */), 0x3a3a46, 3] };
+const EXTRAS = { balloons: [BL(515 /* 로비 풍선 장식 */), 3], chandelier: [BL(516 /* 연습실 샹들리에 */), 4], flowers: [BL(517 /* 거울 앞 꽃바구니 */), 2] };
 const decoG = { balloons: new THREE.Group(), chandelier: new THREE.Group(), flowers: new THREE.Group() };
 { for (const k in decoG) { decoG[k].visible = false; scene.add(decoG[k]); }
   const put = (grp, geo, c, x, y, z, basic) => { const m = new THREE.Mesh(geo, basic ? B(c) : M(c)); m.position.set(x, y, z); grp.add(m); return m; };
@@ -1876,8 +1876,8 @@ function openDeco() {
   const item = (key, label, cost, active, toggle) => {
     const own = !cost || dc.owned[key], remove = active && cost > 0;
     btns.push({
-      label: label + (remove ? ' · 빼기' : active ? ' ✓' : own ? ' · 다시 적용' : ''),
-      small: remove ? '사용 중 · 보관하기' : active ? '사용 중' : own ? '무료로 적용' : '⭐ ' + cost + '개로 사기',
+      label: label + (remove ? BL(518 /* · 빼기 */) : active ? ' ✓' : own ? BL(519 /* · 다시 적용 */) : ''),
+      small: remove ? BL(520 /* 사용 중 · 보관하기 */) : active ? BL(521 /* 사용 중 */) : own ? BL(522 /* 무료로 적용 */) : '⭐ ' + cost + BL(523 /* 개로 사기 */),
       sub: remove, disabled: (active && !remove) || (!own && (S.stars || 0) < cost),
       fn: () => {
         if (!own) { S.stars -= cost; dc.owned[key] = true; chime(); }
@@ -1886,20 +1886,20 @@ function openDeco() {
     });
   };
   for (const [k,[name,,,cost]] of Object.entries(WALL_THEMES))
-    item('wall_' + k, '벽 색 · ' + name, cost, dc.wall === k, on => dc.wall = on ? k : 'pink');
+    item('wall_' + k, BL(524 /* 벽 색 · */) + name, cost, dc.wall === k, on => dc.wall = on ? k : 'pink');
   for (const [k,[name,,cost]] of Object.entries(UNIFORMS))
-    item('uni_' + k, '발레복 · ' + name, cost, (dc.uniform || '') === k, on => dc.uniform = on ? k : '');
+    item('uni_' + k, BL(525 /* 발레복 · */) + name, cost, (dc.uniform || '') === k, on => dc.uniform = on ? k : '');
   for (const [k,[name,cost]] of Object.entries(EXTRAS))
     item(k, name, cost, dc.owned[k] && !dc.stored?.[k], on => { (dc.stored ||= {})[k] = !on; });
-  btns.unshift({ label: '← 미션으로 돌아가기', sub: true, fn: showMissions }); // 목록이 길어서 맨 위에도 둔다
-  btns.push({ label: '← 미션으로 돌아가기', sub: true, fn: showMissions });
-  showPanel(`<h2>🎨 꾸미기 상점</h2><p>가진 별: <b>⭐ ${S.stars || 0}개</b> · 빼도 별은 돌아오지 않아요. 보관한 물건은 무료로 다시 쓸 수 있어요.</p>`, btns);
+  btns.unshift({ label: BL(526 /* ← 미션으로 돌아가기 */), sub: true, fn: showMissions }); // 목록이 길어서 맨 위에도 둔다
+  btns.push({ label: BL(526 /* ← 미션으로 돌아가기 */), sub: true, fn: showMissions });
+  showPanel(BL(527 /* 🎨 꾸미기 상점 가진 별: ⭐ @0개 · 빼도 별은  */, (S.stars || 0)), btns);
 }
 // ───────── 학원 승격 · 발레단 입단 오디션 ─────────
 function promoteAcademy() {
   const t = S.tier || 0, cost = TIER_COST[t];
   S.money -= cost; S.tier = t + 1; S.rep = 50; applyUpgrades(); updateHud(); save(); chime(); applause(); // 건물도 바로 넓어진다
-  showPanel(`<h2>🎊 학원 승격!</h2><p>우리 학원이 <b>🏫 ${TIERS[S.tier]}</b>(으)로 승격했어요!</p><ul><li>🏗️ 연습실이 서쪽으로 넓어졌어요! 매트 ${SPOT.mat.length}장 · 한 반 등록 정원 ${perClass()}명</li><li>수강료 수입 ${Math.round(tierMult() * 100)}%</li><li>평판은 50에서 다시 쌓아 올립니다. 더 높은 곳을 향해!</li></ul>`, [{ label: '좋아요!', fn: openOffice }]);
+  showPanel(BL(528 /* 🎊 학원 승격! 우리 학원이 🏫 @0 (으)로 승격 */, (TIERS[S.tier]), (SPOT.mat.length), (perClass()), (Math.round(tierMult() * 100))), [{ label: BL(529 /* 좋아요! */), fn: openOffice }]);
 }
 function audition() { // C반 최고 실력 학생을 발레단 입단 오디션에 보낸다 (무대에서 독무)
   const c = inClass(2).filter(x => x.skill >= 60).sort((a, b) => b.skill - a.skill)[0]; if (!c) return;
@@ -1908,17 +1908,17 @@ function audition() { // C반 최고 실력 학생을 발레단 입단 오디션
     if (pass) { S.students = S.students.filter(x => x !== c); (S.alumni = S.alumni || []).push({ name: c.name, day: S.day }); S.money += 300; S.rep = clamp(S.rep + 5, 0, 100); S.stars = (S.stars || 0) + 3; }
     else c.sat = clamp(c.sat + 3, 0, 100);
     updateHud(); save();
-    showPanel(pass ? `<h2>🎓 합격!</h2><p><b>${iga(c.name)}</b> 국립발레단에 입단했어요! (오디션 점수 ${score} / 합격선 65)</p><p>명예의 전당에 이름이 올라갑니다. 축하금 +300만원 · 평판 +5 · ⭐+3</p>`
-      : `<h2>🎀 아쉽게 불합격</h2><p>${c.name}의 오디션 점수는 ${score}점이었어요. (합격선 65)</p><p>"다음엔 꼭 해낼게요, 원장님!" 조금 더 연습해서 다시 도전해 봐요.</p>`, [{ label: '확인', fn: closePanel }]);
+    showPanel(pass ? BL(530 /* 🎓 합격! @0 국립발레단에 입단했어요! (오디션 점 */, (iga(c.name)), (score))
+      : BL(531 /* 🎀 아쉽게 불합격 @0의 오디션 점수는 @1점이었어요 */, (c.name), (score)), [{ label: BL(532 /* 확인 */), fn: closePanel }]);
   }, [c]);
 }
 let trialChild=null;
 function firstBallet(d,finish,full){
   const v=d.data;
   const steps=[
-    ['crown','왕관 팔 가르치기','머리 위에 동그란 왕관이 생겼어요!'],
-    ['releve','까치발 보여 주기','키가 엄청 커졌죠?'],
-    ['saute','토끼 점프 같이 하기','깡충! 저 진짜 토끼 같아요?']
+    ['crown',BL(533 /* 왕관 팔 가르치기 */),BL(534 /* 머리 위에 동그란 왕관이 생겼어요! */)],
+    ['releve',BL(535 /* 까치발 보여 주기 */),BL(536 /* 키가 엄청 커졌죠? */)],
+    ['saute',BL(537 /* 토끼 점프 같이 하기 */),BL(538 /* 깡충! 저 진짜 토끼 같아요? */)]
   ];
   const restore=()=>{
     document.body.classList.remove('trial');
@@ -1929,22 +1929,22 @@ function firstBallet(d,finish,full){
       d.pose=pose;steps.splice(index,1);chime();play(words);
     }}));
     if(!steps.length){
-      buttons.push({label:full?'체험 마치고 배웅하기':'A반 등록하기',fn:()=>{
+      buttons.push({label:full?BL(539 /* 체험 마치고 배웅하기 */):BL(540 /* A반 등록하기 */),fn:()=>{
         restore();d.trial=false;v.sat=75;v.skill+=1;
         finish(!full,true);
       }});
-      if(!full)buttons.push({label:'오늘은 체험만 마치기',sub:true,fn:()=>{restore();finish(false,true);}});
+      if(!full)buttons.push({label:BL(541 /* 오늘은 체험만 마치기 */),sub:true,fn:()=>{restore();finish(false,true);}});
     }
-    showPanel('<b>🩰 '+v.name+' · 첫 발레 체험</b><p>“'+line+'”</p>'+
-      (steps.length?'':full?'<small>정원이 가득 차서 오늘은 체험만 해요.</small>':'<small>보호자　“아이가 정말 좋아하네요. 등록할 수 있을까요?”</small>'),buttons);
+    showPanel('<b>🩰 '+v.name+BL(542 /* · 첫 발레 체험 “ */)+line+'”</p>'+
+      (steps.length?'':full?BL(543 /* 정원이 가득 차서 오늘은 체험만 해요. */):BL(544 /* 보호자 “아이가 정말 좋아하네요. 등록할 수 있을까요? */)),buttons);
   };
-  showPanel('<h2>🩰 첫 발레 체험</h2><p><b>'+v.name+' · '+v.years+'살</b>　“선생님, 저도 발레 해 볼래요!”</p><p>보호자　“오늘 발레화를 처음 신어 봐요. 쉬운 동작부터 같이 해 주실래요?”</p>',[
-    {label:'체험 수업 시작하기',small:'왕관 팔 · 까치발 · 토끼 점프',fn:()=>{
+  showPanel(BL(545 /* 🩰 첫 발레 체험 */)+v.name+' · '+v.years+BL(546 /* 살 “선생님, 저도 발레 해 볼래요!” 보호자 “오늘  */),[
+    {label:BL(547 /* 체험 수업 시작하기 */),small:BL(548 /* 왕관 팔 · 까치발 · 토끼 점프 */),fn:()=>{
       trialChild=d;d.pose='stand';d.faceY=-Math.PI/2+.54;setOutfit(d,true);
-      document.body.classList.add('trial');play('뭐부터 해요, 선생님?');
+      document.body.classList.add('trial');play(BL(549 /* 뭐부터 해요, 선생님? */));
     }},
-    {label:'조금 있다 시작하기',sub:true,fn:closePanel},
-    {label:'오늘은 배웅하기',sub:true,fn:()=>finish(false)}
+    {label:BL(550 /* 조금 있다 시작하기 */),sub:true,fn:closePanel},
+    {label:BL(551 /* 오늘은 배웅하기 */),sub:true,fn:()=>finish(false)}
   ]);
 }
 function consult(d) {
@@ -1957,22 +1957,22 @@ function consult(d) {
     if (ok) {
       flags.enrolled = 1; v.cls = cls;v.enrolledDay=S.day; S.students.push(v); d.kind = 'student'; S.rep = clamp(S.rep + 1, 0, 100);
       const joins = attendsToday(v) && !done.has(cls) && !(phase === 'class' && cur.idx === cls);
-      if (joins) { toChanging(d, []); toast(`🎉 ${v.name} 학생이 ${CLASSES[cls].name}에 등록! 바로 옷 갈아입으러 가요.`); }
-      else { goHomeNow(d, []); toast(`🎉 ${v.name} 학생이 ${CLASSES[cls].name}에 등록! 내일부터 나와요.`); }
+      if (joins) { toChanging(d, []); toast(BL(552 /* 🎉 @0 학생이 @1에 등록! 바로 옷 갈아입으러 가 */, (v.name), (CLASSES[cls].name))); }
+      else { goHomeNow(d, []); toast(BL(553 /* 🎉 @0 학생이 @1에 등록! 내일부터 나와요. */, (v.name), (CLASSES[cls].name))); }
     } else {
       goHomeNow(d, []);
-      toast(experienced?v.name+' “오늘 재밌었어요. 또 올게요!”':`${v.name} 학생은 등록하지 않았어요.`);
+      toast(experienced?v.name+BL(554 /* “오늘 재밌었어요. 또 올게요!” */):BL(555 /* @0 학생은 등록하지 않았어요. */, (v.name)));
     }
     updateHud(); refreshObjective(); save();
   };
   if(d.trial)return firstBallet(d,finish,full);
   const tryIt = (bonus, cost) => () => { S.money -= cost; finish(Math.random() < base + bonus); };
-  showPanel(`<h2>💬 입학 상담</h2><p><b>${v.name}</b> (${AGES[v.age].label}, ${v.years}살${v.boy ? ', 발레리노' : ''}) ${v.age === 'adult' ? '님이 취미 발레를 배우러' : v.age === 'teen' ? '학생이 전공을 준비하러' : '학생과 보호자가'} 찾아왔습니다.<br>현재 실력: <b>${v.skill}</b> · 재능: <b>${stars}</b> · 배정 반: <b>${CLASSES[cls].icon} ${CLASSES[cls].name}</b> · 수업 요일: <b>${DAYS[v.days][1]}</b> · 수강료: 1회 ${S.tuition}만원</p>` +
-    (full ? '<p>⚠️ 배정할 반의 정원이 가득 찼습니다. 원장실에서 반 정원을 늘려야 등록할 수 있어요.</p>' : ''), [
-    { label: '친절하게 학원을 안내한다', small: `등록 확률 ${Math.round(base * 100)}%`, fn: tryIt(0, 0), disabled: full },
-    { label: '무료 체험 수업을 제안한다 (-5만원)', small: `등록 확률 ${Math.round(Math.min(0.98, base + 0.3) * 100)}%`, fn: tryIt(0.3, 5), disabled: full || S.money < 5 },
-    { label: '정중히 돌려보낸다', sub: true, fn: () => finish(false) },
-    { label: '나중에 다시 이야기한다', sub: true, fn: closePanel },
+  showPanel(BL(556 /* 💬 입학 상담 @0 (@1, @2살@3) @4 찾아왔 */, (v.name), (AGES[v.age].label), (v.years), (v.boy ? BL(557 /* , 발레리노 */) : ''), (v.age === 'adult' ? BL(558 /* 님이 취미 발레를 배우러 */) : v.age === 'teen' ? BL(559 /* 학생이 전공을 준비하러 */) : BL(560 /* 학생과 보호자가 */)), (v.skill), (stars), (CLASSES[cls].icon), (CLASSES[cls].name), (DAYS[v.days][1]), (S.tuition)) +
+    (full ? BL(561 /* ⚠️ 배정할 반의 정원이 가득 찼습니다. 원장실에서 반 */) : ''), [
+    { label: BL(562 /* 친절하게 학원을 안내한다 */), small: BL(563 /* 등록 확률 @0% */, (Math.round(base * 100))), fn: tryIt(0, 0), disabled: full },
+    { label: BL(564 /* 무료 체험 수업을 제안한다 (-5만원) */), small: BL(563 /* 등록 확률 @0% */, (Math.round(Math.min(0.98, base + 0.3) * 100))), fn: tryIt(0.3, 5), disabled: full || S.money < 5 },
+    { label: BL(565 /* 정중히 돌려보낸다 */), sub: true, fn: () => finish(false) },
+    { label: BL(566 /* 나중에 다시 이야기한다 */), sub: true, fn: closePanel },
   ]);
 }
 function autoView(part) {
@@ -1987,7 +1987,7 @@ function setPart(i) {
   if (i === 0) showMats(presentIn(cur.idx).length); // 매트 시간에 다시 깔고, 벽 스트레칭 시간에 학생들이 직접 치운다
   if (p.key !== 'wall') hideBlocks();
   portable.visible = p.key === 'barre' && presentIn(cur.idx).length > WALL_BARRE.length;
-  toast(`${p.icon} ${p.name} 시간이에요!` + (i === 0 ? ' 매트를 깔았어요.' : p.key === 'wall' ? ' 각자 매트를 들고 가서 쌓아요.' : ''));
+  toast(BL(567 /* @0 @1 시간이에요! */, (p.icon), (p.name)) + (i === 0 ? BL(568 /* 매트를 깔았어요. */) : p.key === 'wall' ? BL(569 /* 각자 매트를 들고 가서 쌓아요. */) : ''));
   autoView(p.key);
   if (i === PARTS.length - 1) { for (let j = 0; j < CLASSES.length; j++) if (j !== cur.idx && !done.has(j) && inClass(j).length) { if (!arrived.has(j)) arriveClass(j); break; } } // 다음 반 미리 등원
 }
@@ -1999,7 +1999,7 @@ function startClass() {
   $('classbar').style.display = 'block'; $('classfill').style.width = '0%';
   $('musictxt').textContent = '';
   playMusic(CLASS_MUSIC[j].mat);
-  toast(`🎵 ${clockLabel} · ${CLASSES[j].name} 수업 시작! 학생들: "안녕하세요, 선생님!"`);
+  toast(BL(570 /* 🎵 @0 · @1 수업 시작! 학생들: "안녕하세요, */, (clockLabel), (CLASSES[j].name)));
   setPart(0);
   cur.roll = { i: -1, t: 0, list: studentDancers().filter(d => d.data.cls === j && (d.st === 'ready' || d.st === 'class')) };
   cur.roll.gap = clamp(16 / Math.max(1, cur.roll.list.length), 0.9, 1.5); // 한 명씩 여유 있게 부른다
@@ -2007,10 +2007,10 @@ function startClass() {
 }
 // 컴퓨터에서 만든 순서를 저장한다. 반마다 다른 구성을 유지할 수 있다.
 const bonusMoves={
-  mat:[['butterfly','나비 스트레칭'],['hamstring','햄스트링 스트레칭'],['side','옆구리 늘이기'],['point','발끝 포인·플렉스']],
+  mat:[['butterfly',BL(571 /* 나비 스트레칭 */)],['hamstring',BL(192 /* 햄스트링 스트레칭 */)],['side',BL(572 /* 옆구리 늘이기 */)],['point',BL(163 /* 발끝 포인·플렉스 */)]],
   wall:[],
-  barre:[['b_passe','파세 연습'],['b_tendu','탕뒤'],['b_plie','드미 플리에'],['b_releve','를르베']],
-  center:[['crown','왕관 팔 만들기'],['balance','파세 밸런스'],['saute','소테'],['releve','를르베']]
+  barre:[['b_passe',BL(573 /* 파세 연습 */)],['b_tendu',BL(156 /* 탕뒤 */)],['b_plie',BL(168 /* 드미 플리에 */)],['b_releve',BL(157 /* 를르베 */)]],
+  center:[['crown',BL(574 /* 왕관 팔 만들기 */)],['balance',BL(575 /* 파세 밸런스 */)],['saute',BL(193 /* 소테 */)],['releve',BL(157 /* 를르베 */)]]
 };
 function moveBank(idx,key){
   const moves=[...SYLLABUS[idx][key],...bonusMoves[key]];
@@ -2018,7 +2018,15 @@ function moveBank(idx,key){
 }
 const clonePlan=p=>Object.fromEntries(PARTS.map(({key})=>[key,p[key].slice()]));
 function lessonFor(idx,day){
-  if(S.plans?.[idx])return clonePlan(S.plans[idx]);
+  if(S.plans?.[idx]){
+    const plan=clonePlan(S.plans[idx]);
+    for(const {key} of PARTS){
+      const options=moveBank(idx,key);
+      plan[key]=plan[key].map(row=>options.find(([id,label])=>id===row[0]&&label===row[1])||
+        options.find(([id])=>id===row[0])||row);
+    }
+    return plan;
+  }
   const p=clonePlan(SYLLABUS[idx]);
   if(day>1&&(day+idx)%3===0){
     const key=['mat','barre','center'][Math.floor((day+idx)/3)%3];
@@ -2028,23 +2036,23 @@ function lessonFor(idx,day){
 }
 function openDesktop(day,message=''){
   const date=day?S.day:S.day+1;
-  showPanel('<h2>💻 원장님의 컴퓨터</h2><p>'+(message||('오늘은 '+S.day+'일차 '+DOW[dow()]+'요일이에요.'))+'</p>',[
-    {label:(day?'오늘':'내일')+' 수업 순서 짜기',small:date+'일차 · 반별로 구성해요',fn:()=>planEditor(day)},
-    {label:'나의 일기장',small:'직접 쓰거나 지난 기록을 다시 읽어요',fn:()=>diary(day)},
-    {label:'컴퓨터 끄기',sub:true,fn:closePanel}
+  showPanel(BL(576 /* 💻 원장님의 컴퓨터 */)+(message||(BL(577 /* 오늘은 */)+S.day+BL(578 /* 일차 */)+DOW[dow()]+BL(579 /* 요일이에요. */)))+'</p>',[
+    {label:(day?BL(580 /* 오늘 */):BL(581 /* 내일 */))+BL(582 /* 수업 순서 짜기 */),small:date+BL(583 /* 일차 · 반별로 구성해요 */),fn:()=>planEditor(day)},
+    {label:BL(584 /* 나의 일기장 */),small:BL(585 /* 직접 쓰거나 지난 기록을 다시 읽어요 */),fn:()=>diary(day)},
+    {label:BL(586 /* 컴퓨터 끄기 */),sub:true,fn:closePanel}
   ]);
 }
 function diary(day,date=S.day){
   const entries=S.diary ||= {}, current=date===S.day;
   const dates=[...new Set([S.day,...Object.keys(entries).map(Number)])].sort((a,b)=>b-a);
-  const options=dates.map(d=>'<option value="'+d+'">'+d+'일차 · '+DOW[(d-1)%7]+'요일</option>').join('');
-  const buttons=current?[{label:'일기 저장',fn:()=>{
+  const options=dates.map(d=>'<option value="'+d+'">'+d+BL(587 /* 일차 · */)+DOW[(d-1)%7]+BL(588 /* 요일 */)).join('');
+  const buttons=current?[{label:BL(589 /* 일기 저장 */),fn:()=>{
     const value=$('journal').value;
     if(value.trim())entries[date]=value;else delete entries[date];
-    save();openDesktop(day,'오늘 일기를 저장했어요.');
-  }}]:[{label:'오늘 일기 쓰기',fn:()=>diary(day)}];
-  buttons.push({label:'돌아가기',sub:true,fn:()=>openDesktop(day)});
-  showPanel('<h2>📖 나의 일기장</h2><select id="dates" aria-label="일기 날짜">'+options+'</select><textarea id="journal" aria-label="일기 내용" maxlength="1200" placeholder="오늘 기억하고 싶은 순간은…"></textarea><small id="letters"></small>',buttons);
+    save();openDesktop(day,BL(590 /* 오늘 일기를 저장했어요. */));
+  }}]:[{label:BL(591 /* 오늘 일기 쓰기 */),fn:()=>diary(day)}];
+  buttons.push({label:BL(592 /* 돌아가기 */),sub:true,fn:()=>openDesktop(day)});
+  showPanel(BL(593 /* 📖 나의 일기장 */)+options+BL(594),buttons);
   const field=$('journal');field.value=entries[date]||'';field.readOnly=!current;
   field.oninput=()=>{$('letters').textContent=field.value.length+' / 1200';};field.oninput();
   $('dates').value=date;
@@ -2063,14 +2071,14 @@ function planEditor(day){
     if(keep){
       for(let i=0;i<4;i++)S.plans[i]=lessonFor(i,S.day);
     } else for(const i of dirty)S.plans[i]=drafts[i];
-    save();openDesktop(day,keep?'네 반 모두 오늘 순서를 그대로 유지해요.':date+'일차부터 바꾼 순서로 수업해요.');
+    save();openDesktop(day,keep?BL(595 /* 네 반 모두 오늘 순서를 그대로 유지해요. */):date+BL(596 /* 일차부터 바꾼 순서로 수업해요. */));
   }
   function render(){
     const seq=drafts[idx][key],max=key==='wall'?2:SYLLABUS[idx][key].length+2;
-    showPanel('<h2>🩰 '+date+'일차 수업 순서</h2><div class="tabs" id="levels"></div><div class="tabs" id="parts"></div><div class="steps" id="sequence"></div><small>동작을 눌러 추가하세요 · '+seq.length+' / '+max+'</small><div class="tabs" id="moves"></div><div class="tabs" id="presets"></div>',[
-      {label:'바꾼 반 저장하기',disabled:!dirty.size,fn:()=>apply(false)},
-      {label:'오늘 순서 유지하기',small:'수정 중인 내용 대신 네 반 모두 오늘 순서로 고정해요',sub:true,fn:()=>apply(true)},
-      {label:'취소',sub:true,fn:()=>openDesktop(day)}
+    showPanel('<h2>🩰 '+date+BL(597 /* 일차 수업 순서 동작을 눌러 추가하세요 · */)+seq.length+' / '+max+'</small><div class="tabs" id="moves"></div><div class="tabs" id="presets"></div>',[
+      {label:BL(598 /* 바꾼 반 저장하기 */),disabled:!dirty.size,fn:()=>apply(false)},
+      {label:BL(599 /* 오늘 순서 유지하기 */),small:BL(600 /* 수정 중인 내용 대신 네 반 모두 오늘 순서로 고정해요 */),sub:true,fn:()=>apply(true)},
+      {label:BL(601 /* 취소 */),sub:true,fn:()=>openDesktop(day)}
     ]);
     const add=(parent,txt,fn,selected=false,disabled=false)=>{
       const el=document.createElement('button');el.textContent=txt;el.className=selected?'':'sub';el.disabled=disabled;
@@ -2084,17 +2092,17 @@ function planEditor(day){
       name.textContent=(i+1)+'  '+m[1];row.append(name);
       add(row,'↑',edit(()=>seq.splice(i-1,0,seq.splice(i,1)[0])),false,!i);
       add(row,'↓',edit(()=>seq.splice(i+1,0,seq.splice(i,1)[0])),false,i===seq.length-1);
-      add(row,'빼기',edit(()=>seq.splice(i,1)),false,seq.length<3);
+      add(row,BL(602 /* 빼기 */),edit(()=>seq.splice(i,1)),false,seq.length<3);
       $('sequence').append(row);
     });
     const bank=moveBank(idx,key);
     bank.forEach(move=>add($('moves'),'+ '+move[1],edit(()=>seq.push(move)),false,seq.length>=max));
-    if(key!=='wall')add($('presets'),'✦ 새 조합 추천',edit(()=>{
+    if(key!=='wall')add($('presets'),BL(603 /* ✦ 새 조합 추천 */),edit(()=>{
       const next=bank.slice().sort(()=>Math.random()-.5).slice(0,Math.min(bank.length,max,5));
       if(!next.some(x=>x[0]===bonusMoves[key][0][0]))next[1]=bonusMoves[key][0];
       drafts[idx][key]=next;
     }),true);
-    add($('presets'),'기본 순서',edit(()=>drafts[idx][key]=SYLLABUS[idx][key].slice()));
+    add($('presets'),BL(604 /* 기본 순서 */),edit(()=>drafts[idx][key]=SYLLABUS[idx][key].slice()));
   }
   render();
 }
@@ -2106,19 +2114,19 @@ function sitOut(d) { // 연습실 한쪽에 앉아서 쉰다
 function checkFall(d) {
   flags.cared = 1;
   const st = d.data, r = rec(st.name), hurt = Math.random() < 0.5; d.fall = 0;
-  if (!hurt) { st.sat = clamp(st.sat + 2, 0, 100); return showPanel(`<h2>🩹 ${st.name} 살펴보기</h2><p>${st.name}: "${st.age === 'adult' ? '괜찮아요, 원장님. 조금 미끄러졌어요.' : '괜찮아요, 선생님! 안 아파요.'}"</p><p>다행히 다치지 않았어요. 툭툭 털고 일어납니다.</p>`, [{ label: '다행이다! 다시 수업하자', fn: closePanel }]); }
-  if (st.age === 'adult') { sitOut(d); return showPanel(`<h2>🩹 ${st.name} 님 살펴보기</h2><p>${st.name}: "발목이 조금 시큰하네요. 오늘은 옆에서 쉬면서 볼게요."</p><p>어른이라 보호자 연락은 필요 없어요.</p>`, [{ label: '네, 무리하지 마세요', fn: closePanel }]); }
-  if (st.age === 'teen') { sitOut(d); r.hurt = true; return showPanel(`<h2>🩹 ${st.name} 살펴보기</h2><p>${st.name}: "발목을 삐끗한 것 같아요…"</p><p>오늘은 옆에서 쉬게 하고, <b>수업이 끝나면 원장실 전화기로 ${parentOf(st)}께 알려 주세요.</b></p>`, [{ label: '옆에서 쉬고 있으렴', fn: closePanel }]); }
+  if (!hurt) { st.sat = clamp(st.sat + 2, 0, 100); return showPanel(BL(605 /* 🩹 @0 살펴보기 @1: "@2" 다행히 다치지 않았 */, (st.name), (st.name), (st.age === 'adult' ? BL(606 /* 괜찮아요, 원장님. 조금 미끄러졌어요. */) : BL(607 /* 괜찮아요, 선생님! 안 아파요. */))), [{ label: BL(608 /* 다행이다! 다시 수업하자 */), fn: closePanel }]); }
+  if (st.age === 'adult') { sitOut(d); return showPanel(BL(609 /* 🩹 @0 님 살펴보기 @1: "발목이 조금 시큰하네요 */, (st.name), (st.name)), [{ label: BL(610 /* 네, 무리하지 마세요 */), fn: closePanel }]); }
+  if (st.age === 'teen') { sitOut(d); r.hurt = true; return showPanel(BL(611 /* 🩹 @0 살펴보기 @1: "발목을 삐끗한 것 같아요… */, (st.name), (st.name), (parentOf(st))), [{ label: BL(612 /* 옆에서 쉬고 있으렴 */), fn: closePanel }]); }
   // 유아 · 어린이: 수업 중에 바로 로비의 보호자께 알리고, 보호자와 함께 집에 간다
   const g = dancers.find(x => x.kind === 'guardian' && x.child === st);
   d.out = true; d.pose = 'fall';
-  if (!g) { sitOut(d); r.hurt = true; return showPanel(`<h2>🩹 ${st.name} 살펴보기</h2><p>${iga(st.name)} 무릎을 다쳤어요. 보호자가 안 계셔서 옆에서 쉬게 합니다. 수업 뒤 전화로 알려 주세요.</p>`, [{ label: '알겠어요', fn: closePanel }]); }
-  showPanel(`<h2>🩹 ${st.name} 살펴보기</h2><p>${st.name}: "선생님… 무릎이 아파요… 😢"</p><p>무릎을 다쳤어요. <b>지금 바로 로비에 계신 ${parentOf(st)}께 알려야 해요.</b></p>`, [{ label: `로비로 나가서 ${parentOf(st)}께 알리기`, fn: () => {
+  if (!g) { sitOut(d); r.hurt = true; return showPanel(BL(613 /* 🩹 @0 살펴보기 @1 무릎을 다쳤어요. 보호자가 안 */, (st.name), (iga(st.name))), [{ label: BL(614 /* 알겠어요 */), fn: closePanel }]); }
+  showPanel(BL(615 /* 🩹 @0 살펴보기 @1: "선생님… 무릎이 아파요…  */, (st.name), (st.name), (parentOf(st))), [{ label: BL(616 /* 로비로 나가서 @0께 알리기 */, (parentOf(st))), fn: () => {
     closePanel();
-    goItem({ d: g, x: g.g.position.x, z: g.g.position.z, fn: () => showPanel(`<h2>🛋️ ${st.name} ${parentOf(st)}</h2><p>원장님: "${iga(st.name)} 수업 중에 넘어져서 무릎을 다쳤어요."</p><p>${parentOf(st)}: "${parentOf(st) === '아버지' ? '아이고' : '어머'}, 바로 알려 주셔서 감사합니다. 오늘은 데리고 집에 가서 쉬게 할게요."</p>`, [{ label: '네, 조심히 들어가세요', fn: () => {
+    goItem({ d: g, x: g.g.position.x, z: g.g.position.z, fn: () => showPanel(BL(617 /* 🛋️ @0 @1 원장님: "@2 수업 중에 넘어져서  */, (st.name), (parentOf(st)), (iga(st.name)), (parentOf(st)), (parentOf(st) === BL(326 /* 아버지 */) ? BL(618 /* 아이고 */) : BL(619 /* 어머 */))), [{ label: BL(620 /* 네, 조심히 들어가세요 */), fn: () => {
       closePanel(); st.sat = clamp(st.sat + 3, 0, 100); S.rep = clamp(S.rep + 0.3, 0, 100); updateHud();
       if (d.st === 'class') goHome(d); // 옷 갈아입고 보호자와 함께 조퇴
-      toast(`${iga(st.name)} ${parentOf(st)}와 함께 먼저 집에 가요. 얼른 나으렴!`);
+      toast(BL(621 /* @0 @1와 함께 먼저 집에 가요. 얼른 나으렴! */, (iga(st.name)), (parentOf(st))));
     } }]) });
   } }]);
 }
@@ -2178,7 +2186,7 @@ function updateHelper(dt, list) { // 보조 강사: 자세가 흐트러진 학�
     T.helpT += dt; T.pose = d.cur.dy < -0.3 ? 'helpLow' : 'help';         // 앉아 있으면 허리를 숙인다
     T.faceY = Math.atan2(d.g.position.x - T.g.position.x, d.g.position.z - T.g.position.z);
     d.fixing = true; d.fixShow = T.helpT > 0.35;
-    if (T.helpT >= 1.6) { d.fixing = false; d.fixShow = false; d.helper = false; T.job = null; fixStudent(d, true); toast(`🤝 보조 강사가 ${d.data.name}의 자세를 잡아 줬어요.`); helperHome(); T.wait = 5; } // 다음 학생까지는 조금 쉰다 (그동안은 원장이 맡는다)
+    if (T.helpT >= 1.6) { d.fixing = false; d.fixShow = false; d.helper = false; T.job = null; fixStudent(d, true); toast(BL(622 /* 🤝 보조 강사가 @0의 자세를 잡아 줬어요. */, (d.data.name))); helperHome(); T.wait = 5; } // 다음 학생까지는 조금 쉰다 (그동안은 원장이 맡는다)
     return;
   }
   T.wait = (T.wait === undefined ? 3 : T.wait) - dt;
@@ -2197,7 +2205,7 @@ function fixStudent(d, byHelper) {
   rec(d.data.name).fixed++;
   if (byHelper) stats.helper++;
   else { stats.fixed++;
-    if(++cur.chain===3){ S.stars++;updateHud();toast('⭐ 연속 세 번 교정했어요!');cur.chain=0; } showFeedback(d, detail, true); chime(); }
+    if(++cur.chain===3){ S.stars++;updateHud();toast(BL(623 /* ⭐ 연속 세 번 교정했어요! */));cur.chain=0; } showFeedback(d, detail, true); chime(); }
   startLittleMoment(lessonStudents());
   updateLessonControls();
 }
@@ -2228,20 +2236,20 @@ function lessonStudents() {
   return studentDancers().filter(d => d.data.cls === cur.idx && !d.out && (d.st === 'ready' || d.st === 'class'));
 }
 function lessonBlock(list) {
-  if (cur.roll) return '출석 확인 중';
-  if (cur.rev !== undefined) return '마무리 인사 중';
-  if (cur.settle > 0) return list.some(d => d.path.length) ? '자리로 이동 중' : '동작 준비 중';
+  if (cur.roll) return BL(624 /* 출석 확인 중 */);
+  if (cur.rev !== undefined) return BL(625 /* 마무리 인사 중 */);
+  if (cur.settle > 0) return list.some(d => d.path.length) ? BL(626 /* 자리로 이동 중 */) : BL(627 /* 동작 준비 중 */);
   const n = list.filter(d => d.trouble > 0).length;
-  if (n) return '남은 교정 ' + n + '명';
-  if (list.some(d => d.fall > 0 || d.prank > 0 || d.worry)) return '학생을 살펴주세요';
+  if (n) return BL(628 /* 남은 교정 */) + n + BL(629 /* 명 */);
+  if (list.some(d => d.fall > 0 || d.prank > 0 || d.worry)) return BL(630 /* 학생을 살펴주세요 */);
   return '';
 }
 function updateLessonControls(list = lessonStudents()) {
   const btn = $('nextMove'), blocked = lessonBlock(list);
   const poses = cur.plan[PARTS[cur.part].key], nextPart = PARTS[cur.part+1];
   const next = poses[cur.step+1] || (nextPart && cur.plan[nextPart.key][0]);
-  const label = blocked || (cur.ending ? '마무리 인사' : next ?
-    (cur.step < 0 ? '첫 동작' : '다음 동작') + ' ▸ ' + next[1] : '마지막 포즈 정하기');
+  const label = blocked || (cur.ending ? BL(631 /* 마무리 인사 */) : next ?
+    (cur.step < 0 ? BL(632 /* 첫 동작 */) : BL(633 /* 다음 동작 */)) + ' ▸ ' + next[1] : BL(634 /* 마지막 포즈 정하기 */));
   if (btn.textContent !== label || cur.controlLabel !== label) {
     btn.textContent = cur.controlLabel = label;
     btn.disabled = !!blocked;
@@ -2270,10 +2278,10 @@ $('nextMove').onclick = () => {
   if (uiOpen || phase !== 'class' || lessonBlock(lessonStudents())) return;
   if (cur.ending) {
     cur.rev = 4.5;
-    $('classtxt').textContent = '레베랑스 · 마무리 인사';
+    $('classtxt').textContent = BL(635 /* 레베랑스 · 마무리 인사 */);
     lessonStudents().forEach(d => { d.pose = 'reverence'; d.faceY = Math.PI; });
     playMusic('lullaby'); $('musictxt').textContent = '♪ ' + TRACKS.lullaby.title;
-    toast('🙇 학생들: "감사합니다, 선생님!"');
+    toast(BL(636 /* 🙇 학생들: "감사합니다, 선생님!" */));
   } else {
     if (cur.step + 1 >= cur.plan[PARTS[cur.part].key].length) {
       flags.partsLed = (flags.partsLed || 0) + 1;
@@ -2287,13 +2295,13 @@ $('nextMove').onclick = () => {
   updateLessonControls();
 };
 function finishPose(){
-  const moves=[['crown','왕관 팔로 인사'],['arabesque','아라베스크로 균형 잡기'],['balance','파세로 멈추기']];
-  showPanel('<h2>✨ 마지막 포즈 정하기</h2><p>오늘 배운 순서를 마쳤어요. 인사 전에 다 같이 어떤 포즈로 마무리할까요?</p>',moves.map(([id,name])=>({label:name,fn:()=>{
+  const moves=[['crown',BL(637 /* 왕관 팔로 인사 */)],['arabesque',BL(638 /* 아라베스크로 균형 잡기 */)],['balance',BL(639 /* 파세로 멈추기 */)]];
+  showPanel(BL(640 /* ✨ 마지막 포즈 정하기 오늘 배운 순서를 마쳤어요. 인 */),moves.map(([id,name])=>({label:name,fn:()=>{
     closePanel();flags.finale=1;cur.ending=true;updateLessonControls();
     studentDancers().filter(d=>d.st==='class'&&d.data.cls===cur.idx&&!d.out).forEach(d=>{
       clearCorrection(d);d.pose=id;d.faceY=Math.PI;
     });
-    $('classtxt').textContent='✨ '+name+' · 사진을 남겨 보세요';
+    $('classtxt').textContent='✨ '+name+BL(641 /* · 사진을 남겨 보세요 */);
   }})));
 }
 // 사진 찍기: 지금 보이는 장면을 찍어 앨범에 넣는다 (게시판에서 볼 수 있음)
@@ -2305,13 +2313,13 @@ function takePhoto() {
   const ds = studentDancers().filter(d => d.data.cls === cur.idx && d.st === 'class');
   const fv = new THREE.Vector3(); let seen = 0;
   for (const d of ds) { fv.set(d.g.position.x, 0.9 * d.scale, d.g.position.z).project(camera); if (fv.z < 1 && Math.abs(fv.x) < 0.95 && Math.abs(fv.y) < 0.95) seen++; }
-  const cap = `${S.day}일차 · ${CLASSES[cur.idx].name} · ${PARTS[cur.part].name} 시간`;
+  const cap = BL(642 /* @0일차 · @1 · @2 시간 */, (S.day), (CLASSES[cur.idx].name), (PARTS[cur.part].name));
   tone(1200, 0.05, 0.08, 'square'); setTimeout(() => tone(800, 0.08, 0.06, 'square'), 70);
-  const first = !flags.photo && seen >= 1; let note = seen ? `학생 ${seen}명이 사진에 담겼어요.` : '학생이 한 명도 안 찍혔어요. 학생 쪽을 보고 찍어 보세요.';
+  const first = !flags.photo && seen >= 1; let note = seen ? BL(643 /* 학생 @0명이 사진에 담겼어요. */, (seen)) : BL(644 /* 학생이 한 명도 안 찍혔어요. 학생 쪽을 보고 찍어 보 */);
   if (seen >= 3) flags.photo3 = true;
-  if (first) { flags.photo = true; const r = seen >= ds.length && ds.length >= 2 ? 1.5 : 1; S.rep = clamp(S.rep + r, 0, 100); note += ` 오늘의 첫 수업 사진이라 학원 소식에 올렸어요. 평판 +${r}`; updateHud(); }
+  if (first) { flags.photo = true; const r = seen >= ds.length && ds.length >= 2 ? 1.5 : 1; S.rep = clamp(S.rep + r, 0, 100); note += BL(645 /* 오늘의 첫 수업 사진이라 학원 소식에 올렸어요. 평판  */, (r)); updateHud(); }
   if (url && seen) { album.unshift({ url, cap }); if (album.length > 8) album.pop(); }
-  showPanel(`<h2>📸 찰칵!</h2>${url ? `<div style="background:#fff;padding:10px 10px 6px;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25);transform:rotate(-1.5deg);margin:6px 8px 14px"><img src="${url}" style="width:100%;display:block;border-radius:2px"><p style="text-align:center;margin:6px 0 0;font-size:14px">${cap}</p></div>` : ''}<p>${note}</p>`, [{ label: '수업 계속하기', fn: closePanel }]);
+  showPanel(BL(646 /* 📸 찰칵! @0 @1 */, (url ? `<div style="background:#fff;padding:10px 10px 6px;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.25);transform:rotate(-1.5deg);margin:6px 8px 14px"><img src="${url}" style="width:100%;display:block;border-radius:2px"><p style="text-align:center;margin:6px 0 0;font-size:14px">${cap}</p></div>` : ''), (note)), [{ label: BL(647 /* 수업 계속하기 */), fn: closePanel }]);
 }
 // 벽 스트레칭: 잘하는 학생은 가운데에서 블록 오버스플릿, 나머지는 벽(바 아래)에 엉덩이를 붙이고 다리를 올린다
 const blockMeshes = [];
@@ -2332,13 +2340,13 @@ function wallPlan(d) {
 function explainOrder() {
   const part = PARTS[cur.part], ps = cur.plan[part.key];
   const sequence = ps.map((p,i) => i === cur.step ? '<b>' + p[1] + '</b>' : p[1]).join(' → ');
-  showPanel('<h2>📋 ' + part.name + ' 순서 설명</h2><p>' + sequence + '</p>', [
-    { label: '학생들과 순서 확인하기', fn: () => {
+  showPanel('<h2>📋 ' + part.name + BL(648 /* 순서 설명 */) + sequence + '</p>', [
+    { label: BL(649 /* 학생들과 순서 확인하기 */), fn: () => {
       closePanel();
       if (cur.explained[cur.part]) return;
       flags.explains = (flags.explains || 0) + 1; cur.explained[cur.part] = true;
       lessonStudents().forEach(d => { d.data.skill = Math.round((d.data.skill + 0.4 * d.data.talent) * 10) / 10; });
-      toast('✨ 순서를 함께 확인했어요. 학생들의 실력이 조금 늘었어요.'); chime(); updateHud();
+      toast(BL(650 /* ✨ 순서를 함께 확인했어요. 학생들의 실력이 조금 늘었 */)); chime(); updateHud();
     } }
   ]);
 }
@@ -2350,9 +2358,9 @@ function updateClass(dt) {
       if (r.i >= r.list.length) {
         r.list.forEach(d => { d.pose = 'stand'; }); cur.roll = null;
         const ab = inClass(cur.idx).filter(x => absent.has(x.name)).map(x => x.name);
-        toast(`📋 출석 ${r.list.length}명${ab.length ? ' · 결석 ' + ab.join(', ') : ' · 전원 출석!'}`);
+        toast(BL(651 /* 📋 출석 @0명@1 */, (r.list.length), (ab.length ? BL(652 /* · 결석 */) + ab.join(', ') : BL(653 /* · 전원 출석! */))));
         updateLessonControls();
-      } else { const d = r.list[r.i]; r.list.forEach(x => { x.pose = x === d ? 'hand' : 'stand'; }); tone(520 + (r.i % 5) * 40, 0.12, 0.05, 'sine'); $('classtxt').textContent = `📋 출석 · "${d.data.name}!" — "네!"`; }
+      } else { const d = r.list[r.i]; r.list.forEach(x => { x.pose = x === d ? 'hand' : 'stand'; }); tone(520 + (r.i % 5) * 40, 0.12, 0.05, 'sine'); $('classtxt').textContent = BL(654 /* 📋 출석 · "@0!" — "네!" */, (d.data.name)); }
     }
     return;
   }
@@ -2360,7 +2368,7 @@ function updateClass(dt) {
   if (cur.ending) return;
   const part = PARTS[cur.part], key = part.key, ps = cur.plan[key];
   if (cur.step < 0) {
-    $('classtxt').textContent = part.icon + ' ' + part.name + ' · 수업 준비';
+    $('classtxt').textContent = part.icon + ' ' + part.name + BL(655 /* · 수업 준비 */);
     updateLessonControls();
     return;
   }
@@ -2397,13 +2405,13 @@ function updateClass(dt) {
     if(d.worry){d.pose='sit';continue;}
     if (d.fall > 0) { // 넘어져 있음: 살펴보지 않으면 혼자 일어난다
       d.fall -= dt; d.pose = 'fall';
-      if (d.fall <= 0) { d.fall = 0; d.data.sat = clamp(d.data.sat - 5, 0, 100); toast(`😢 ${iga(d.data.name)} 혼자 일어났어요. 선생님이 봐 주지 않아 서운해해요.`); }
+      if (d.fall <= 0) { d.fall = 0; d.data.sat = clamp(d.data.sat - 5, 0, 100); toast(BL(656 /* 😢 @0 혼자 일어났어요. 선생님이 봐 주지 않아 서 */, (iga(d.data.name)))); }
       continue;
     }
     if (d.prank > 0) { // 장난치는 중: 말리지 않으면 친구들이 방해받는다
       d.prank -= dt;
       d.pose = key==='mat'?'sit':key==='wall'?bp:key==='barre'?'b_plie':'stand';
-      if (d.prank <= 0) { d.prank = 0; list.forEach(o => { if (o !== d) o.data.sat = clamp(o.data.sat - 1, 0, 100); }); toast(`😮‍💨 ${d.data.name}의 장난 때문에 친구들이 집중을 못 했어요.`); }
+      if (d.prank <= 0) { d.prank = 0; list.forEach(o => { if (o !== d) o.data.sat = clamp(o.data.sat - 1, 0, 100); }); toast(BL(657 /* 😮‍💨 @0의 장난 때문에 친구들이 집중을 못 했어 */, (d.data.name))); }
       continue;
     }
     d.pose = bp; // 실수 중에도 점프·회전은 같은 박자로 이어간다.
@@ -2437,7 +2445,7 @@ function updateClass(dt) {
   if (fallTimer <= 0) {
     fallTimer = rand(26, 45);
     const cand = key === 'mat' || key === 'wall' ? [] : list.filter(d => !d.out && !d.fall && !d.prank && !d.trouble && !d.path.length); // 앉아 있는 매트 시간엔 넘어지지 않는다
-    if (cand.length && Math.random() < 0.6) { const d = pick(cand); cur.incident = true; d.fall = 12; toast(`😵 쿵! ${d.data.age === 'adult' ? d.data.name + ' 님이' : iga(d.data.name)} 넘어졌어요! 빨리 살펴봐 주세요.`); tone(140, 0.25, 0.12, 'sine'); }
+    if (cand.length && Math.random() < 0.6) { const d = pick(cand); cur.incident = true; d.fall = 12; toast(BL(658 /* 😵 쿵! @0 넘어졌어요! 빨리 살펴봐 주세요. */, (d.data.age === 'adult' ? d.data.name + BL(659 /* 님이 */) : iga(d.data.name)))); tone(140, 0.25, 0.12, 'sine'); }
   }
   prankTimer -= dt;
   if (!cur.incident && prankTimer <= 0) {
@@ -2454,15 +2462,15 @@ function endClass() {
   classView(false); $('feedback').className = '';
   const j = cur.idx; done.add(j); phase = 'prep';
   studentDancers().filter(d => d.data.cls === j && (d.st === 'class' || d.st === 'ready' || d.st === 'toStudio')).forEach(goHome);
-  cur = null; toast(`👋 ${CLASSES[j].name} 수업 끝! 옷 갈아입고 집에 가요.`);
+  cur = null; toast(BL(660 /* 👋 @0 수업 끝! 옷 갈아입고 집에 가요. */, (CLASSES[j].name)));
   if(nextClass()<0 && care.data().slot<2 && (!care.data().rx||care.data().taken.includes(1))){
     care.advance(2);setClock(3);updateHud();save();
   }
   refreshObjective();
   const att = inClass(j).filter(x => today[x.name] && today[x.name].attended);
-  if (att.length >= 2) showPanel(`<h2>⭐ 오늘의 스타</h2><p>${CLASSES[j].name}에서 오늘 가장 열심히 한 학생에게 칭찬 스티커를 줄까요?</p>`, att.map(x => ({
-    label: `${x.name}에게 스티커 주기`, small: `교정 ${today[x.name].fixed}회 · 실력 ${x.skill}`,
-    fn: () => { closePanel(); x.sat = clamp(x.sat + 8, 0, 100); x.skill = Math.round((x.skill + 0.5) * 10) / 10; toast(`⭐ ${iga(x.name)} 스티커를 받고 활짝 웃어요! 만족도 +8`); chime(); },
+  if (att.length >= 2) showPanel(BL(661 /* ⭐ 오늘의 스타 @0에서 오늘 가장 열심히 한 학생에게 */, (CLASSES[j].name)), att.map(x => ({
+    label: BL(662 /* @0에게 스티커 주기 */, (x.name)), small: BL(663 /* 교정 @0회 · 실력 @1 */, (today[x.name].fixed), (x.skill)),
+    fn: () => { closePanel(); x.sat = clamp(x.sat + 8, 0, 100); x.skill = Math.round((x.skill + 0.5) * 10) / 10; toast(BL(664 /* ⭐ @0 스티커를 받고 활짝 웃어요! 만족도 +8 */, (iga(x.name)))); chime(); },
   })));
 }
 function endDay() {
@@ -2485,7 +2493,7 @@ function endDay() {
   const departures=[],anniversaries=[];
   for(const s of S.students){
     const n=S.day-(s.enrolledDay??S.day)+1;
-    if(n%365===0)anniversaries.push(s.name+' '+n/365+'주년');
+    if(n%365===0)anniversaries.push(s.name+' '+n/365+BL(665 /* 주년 */));
   }
   // 자신에게 맞는 기간만큼 다닌 뒤 개인 사정으로 그만두기도 한다.
   // 장기 등록 학생은 만족도가 유지되는 동안 1~2년까지 안정적으로 다닌다.
@@ -2498,8 +2506,8 @@ function endDay() {
     });
     if(movable.length&&Math.random()<(S.students.length>20 ? .81:.38)){
       const leaving=pick(movable);
-      const reason=pick(leaving.age==='adult'?['근무 시간이 바뀌어','이사를 가게 돼','일정이 맞지 않아']:['이사를 가게 돼','다른 활동과 시간이 겹쳐','가족 일정이 바뀌어']);
-      departures.push(iga(leaving.name)+' '+reason+' 이번 주까지만 다니기로 했어요. · '+tenureText(leaving));
+      const reason=pick(leaving.age==='adult'?[BL(667 /* 근무 시간이 바뀌어 */),BL(668 /* 이사를 가게 돼 */),BL(669 /* 일정이 맞지 않아 */)]:[BL(668 /* 이사를 가게 돼 */),BL(670 /* 다른 활동과 시간이 겹쳐 */),BL(671 /* 가족 일정이 바뀌어 */)]);
+      departures.push(iga(leaving.name)+' '+reason+BL(672 /* 이번 주까지만 다니기로 했어요. · */)+tenureText(leaving));
       S.students.splice(S.students.indexOf(leaving),1);
     }
   }
@@ -2509,69 +2517,69 @@ function endDay() {
   // 요일 행사
   const today7 = dow(), weekly = [], came = S.students.filter(x => today[x.name] && today[x.name].attended);
   departures.forEach(msg=>weekly.push('💌 '+msg));
-  if(anniversaries.length){S.stars+=anniversaries.length*3;weekly.push('🌷 함께한 날을 축하해요! '+anniversaries.join(' · ')+' · ⭐ +'+anniversaries.length*3);}
-  if (flags.closed) { all(x => { x.sat = clamp(x.sat + 1, 0, 100); }); weekly.push('🛌 <b>휴무일</b>: 모두 푹 쉬었어요. 전원 만족도 +1'); }
+  if(anniversaries.length){S.stars+=anniversaries.length*3;weekly.push(BL(673 /* 🌷 함께한 날을 축하해요! */)+anniversaries.join(' · ')+' · ⭐ +'+anniversaries.length*3);}
+  if (flags.closed) { all(x => { x.sat = clamp(x.sat + 1, 0, 100); }); weekly.push(BL(674 /* 🛌 휴무일 : 모두 푹 쉬었어요. 전원 만족도 +1 */)); }
   else if (came.length) {
-    if (today7 === 2) { came.forEach(x => { x.sat = clamp(x.sat + 2, 0, 100); }); weekly.push('🍪 <b>수요일 간식 데이</b>: 오늘 온 학생들의 만족도 +2'); }
-    if (today7 === 4) { const b = came.reduce((a, x) => (today[x.name].fixed - today[x.name].missed) + x.sat / 100 > (today[a.name].fixed - today[a.name].missed) + a.sat / 100 ? x : a); b.sat = clamp(b.sat + 6, 0, 100); S.stars = (S.stars || 0) + 1; weekly.push(`🏅 <b>주간 우수 학생</b>: ${b.name}! 상장을 받고 활짝 웃어요. 만족도 +6 · ⭐+1`); }
-    if (today7 === 5) { const good = stats.missed === 0; dRep += good ? 1.5 : -0.5; weekly.push(good ? '👨‍👩‍👧 <b>토요 공개 수업</b> · 학부모들이 감탄했어요. 평판 +1.5' : '👨‍👩‍👧 <b>토요 공개 수업</b> · 평판 -0.5'); }
+    if (today7 === 2) { came.forEach(x => { x.sat = clamp(x.sat + 2, 0, 100); }); weekly.push(BL(675 /* 🍪 수요일 간식 데이 : 오늘 온 학생들의 만족도 + */)); }
+    if (today7 === 4) { const b = came.reduce((a, x) => (today[x.name].fixed - today[x.name].missed) + x.sat / 100 > (today[a.name].fixed - today[a.name].missed) + a.sat / 100 ? x : a); b.sat = clamp(b.sat + 6, 0, 100); S.stars = (S.stars || 0) + 1; weekly.push(BL(676 /* 🏅 주간 우수 학생 : @0! 상장을 받고 활짝 웃어 */, (b.name))); }
+    if (today7 === 5) { const good = stats.missed === 0; dRep += good ? 1.5 : -0.5; weekly.push(good ? BL(677 /* 👨‍👩‍👧 토요 공개 수업 · 학부모들이 감탄했어 */) : BL(678 /* 👨‍👩‍👧 토요 공개 수업 · 평판 -0.5 */)); }
   }
   let contest = '';
   if (S.day % 5 === 0 && n) {
     const best = S.students.reduce((a, s) => s.skill > a.skill ? s : a), need = 15 + S.trophies * 14;
-    if (best.skill + (flags.contestBonus || 0) >= need) { const prize = 100 + S.trophies * 50; S.trophies++; S.money += prize; dRep += 8; contest = `<p>🏆 <b>콩쿠르 결과</b>: ${best.name} 학생이 입상했습니다! 상금 +${prize}만원, 평판 +8</p>`; }
-    else contest = `<p>🎀 <b>콩쿠르 결과</b>: ${best.name} 학생이 출전했지만 입상하지 못했어요. (무대 점수 ${Math.round((best.skill + (flags.contestBonus || 0)) * 10) / 10} / 필요 ${need})</p>`;
+    if (best.skill + (flags.contestBonus || 0) >= need) { const prize = 100 + S.trophies * 50; S.trophies++; S.money += prize; dRep += 8; contest = BL(679 /* 🏆 콩쿠르 결과 : @0 학생이 입상했습니다! 상금  */, (best.name), (prize)); }
+    else contest = BL(680 /* 🎀 콩쿠르 결과 : @0 학생이 출전했지만 입상하지  */, (best.name), (Math.round((best.skill + (flags.contestBonus || 0)) * 10) / 10), (need));
   }
   S.money += income - expense; S.rep = clamp(S.rep + dRep, 0, 100);
-  rows.push(['운영한 반', `${stats.classes}개 반 · 출석 ${attended}명`], ['수강료 수입', `+${income}만원`], ['임대료' + (S.up.teacher ? ' · 강사 급여' : ''), `-${expense}만원`]);
-  if (stats.classes) rows.push(['내가 교정한 자세', `${stats.fixed}회`], ...(S.up.teacher ? [['보조 강사가 교정', `${stats.helper}회`]] : []));
-  rows.push(['평균 만족도', Math.round(avgSat)], ['평균 실력', avgSkill.toFixed(1)], ['평판 변화', (dRep >= 0 ? '+' : '') + dRep.toFixed(1)]);
+  rows.push([BL(681 /* 운영한 반 */), BL(682 /* @0개 반 · 출석 @1명 */, (stats.classes), (attended))], [BL(683 /* 수강료 수입 */), BL(684 /* +@0만원 */, (income))], [BL(685 /* 임대료 */) + (S.up.teacher ? BL(686 /* · 강사 급여 */) : ''), BL(687 /* -@0만원 */, (expense))]);
+  if (stats.classes) rows.push([BL(688 /* 내가 교정한 자세 */), BL(689 /* @0회 */, (stats.fixed))], ...(S.up.teacher ? [[BL(690 /* 보조 강사가 교정 */), BL(689 /* @0회 */, (stats.helper))]] : []));
+  rows.push([BL(691 /* 평균 만족도 */), Math.round(avgSat)], [BL(692 /* 평균 실력 */), avgSkill.toFixed(1)], [BL(693 /* 평판 변화 */), (dRep >= 0 ? '+' : '') + dRep.toFixed(1)]);
   if (untold.length) S.rep = clamp(S.rep - 0.5 * untold.length, 0, 100);
-  let extra = weekly.map(w => `<p>${w}</p>`).join('') + (untold.length ? `<p>🩹 넘어져 다친 <b>${untold.join(', ')}</b> 학생의 보호자께 연락하지 않았어요. 만족도와 평판이 떨어졌어요.</p>` : '') + (toldOn.length ? `<p>📞 장난친 <b>${toldOn.join(', ')}</b> 학생은 보호자께 연락했어요. 앞으로 장난이 줄 거예요.</p>` : '') + (ignored.length ? `<p>😜 <b>${ignored.join(', ')}</b> 학생이 장난을 쳤는데 연락하지 않았어요. 장난이 더 늘 수 있어요.</p>` : '') + (promo.length ? `<p>🎓 <b>승급!</b> 실력이 올라 반을 옮겨요: ${promo.join(', ')}</p>` : '') + contest + (quit.length ? `<p>😢 만족도가 낮아 <b>${quit.join(', ')}</b> 학생이 그만뒀어요.</p>` : '');
-  if(covered)extra='<p>🩰 강사가 '+covered.groups+'개 반, '+covered.count+'명의 수업을 맡았어요.</p>'+extra;
+  let extra = weekly.map(w => `<p>${w}</p>`).join('') + (untold.length ? BL(694 /* 🩹 넘어져 다친 @0 학생의 보호자께 연락하지 않았어 */, (untold.join(', '))) : '') + (toldOn.length ? BL(695 /* 📞 장난친 @0 학생은 보호자께 연락했어요. 앞으로  */, (toldOn.join(', '))) : '') + (ignored.length ? BL(696 /* 😜 @0 학생이 장난을 쳤는데 연락하지 않았어요. 장 */, (ignored.join(', '))) : '') + (promo.length ? BL(697 /* 🎓 승급! 실력이 올라 반을 옮겨요: @0 */, (promo.join(', '))) : '') + contest + (quit.length ? BL(698 /* 😢 만족도가 낮아 @0 학생이 그만뒀어요. */, (quit.join(', '))) : '');
+  if(covered)extra=BL(699 /* 🩰 강사가 */)+covered.groups+BL(315 /* 개 반, */)+covered.count+BL(700 /* 명의 수업을 맡았어요. */)+extra;
   if(healthReport)extra='<p>🌿 '+healthReport+'</p>'+extra;
-  if (S.day % 5 === 4 && n) extra += '<p>📣 내일은 <b>콩쿠르</b>가 열립니다!</p>';
+  if (S.day % 5 === 4 && n) extra += BL(701 /* 📣 내일은 콩쿠르 가 열립니다! */);
   const next = () => {
     S.day++; S.morning=true;
     if (updatePending) { location.reload();return; }
     wakeUp();
   };
   if (S.money < -100) {
-    showPanel(`<h2>💸 파산…</h2><p>빚이 100만원을 넘어 학원 문을 닫게 되었습니다. ${S.day}일 동안 수고하셨어요.</p>`, [{ label: '처음부터 다시 시작', fn: () => begin(newState()) }]);
+    showPanel(BL(702 /* 💸 파산… 빚이 100만원을 넘어 학원 문을 닫게 되 */, (S.day)), [{ label: BL(703 /* 처음부터 다시 시작 */), fn: () => begin(newState()) }]);
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
     return;
   }
-  if (S.rep >= 100 && !S.won) { S.won = true; extra += '<p>🌟 <b>축하합니다! 평판 100을 달성해 명문 발레학원이 되었습니다!</b> 계속 운영할 수 있어요.</p>'; }
+  if (S.rep >= 100 && !S.won) { S.won = true; extra += BL(704 /* 🌟 축하합니다! 평판 100을 달성해 명문 발레학원이 */); }
   // 마감 창에서 게임을 꺼도 이미 정산한 하루가 다시 시작되지 않는다.
   updateHud(); save({...S,day:S.day+1,morning:true});
-  showPanel(`<h2>🌙 ${S.day}일차 (${DOW[dow()]}요일) 마감</h2><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>${extra}<p>현재 자금 <b>${Math.round(S.money)}만원</b></p>`,
-    [{ label: '다음 날 아침으로', fn: next }]);
+  showPanel(BL(705 /* 🌙 @0일차 (@1요일) 마감 @2 @3 현재 자금  */, (S.day), (DOW[dow()]), (rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')), (extra), (Math.round(S.money))),
+    [{ label: BL(706 /* 다음 날 아침으로 */), fn: next }]);
 }
 // ───────── 원장실 업무: 컴퓨터 · 전화기 · 책장 · 게시판 · 트로피 장식장 ─────────
 let flags = {}; // 오늘 이미 한 일 (하루 1번짜리)
 const officeGo = (x, z, fn) => () => { closePanel(); goItem({ x, z, fn }); };
 const bestStudent = () => S.students.length ? S.students.reduce((a, x) => x.skill > a.skill ? x : a) : null;
 function openOffice() {
-  showPanel('<h2>🏢 원장실</h2><p>무슨 일을 할까요? 고르면 그 자리로 걸어가요.</p>', [
-    { label: '🖥️ 컴퓨터', small: '시설 투자 · 광고 · 수강료', fn: officeGo(8, -6.2, openPC) },
-    { label: '📞 전화기', small: hurtList().length ? `🩹 넘어져 다친 학생 ${hurtList().length}명 — 보호자께 연락하기` : prankList().length ? `😜 오늘 장난친 학생 ${prankList().length}명 — 보호자께 연락하기` : flags.phone ? '오늘은 이미 통화했어요' : '학부모 상담 전화 · 홍보 전화 (하루 1번)', disabled: !!flags.phone && !prankList().length && !hurtList().length, fn: officeGo(8.65, -6.2, openPhone) },
-    { label: '📚 책장', small: flags.book ? '오늘은 이미 읽었어요' : '책을 읽고 오늘 수업 효과 올리기 (하루 1번)', disabled: !!flags.book, fn: officeGo(9.7, -3.3, openBooks) },
-    { label: '📌 게시판', small: '학생 기록부 · 발표회 열기', fn: officeGo(6.2, -3.3, openBoard) },
-    { label: '🏆 트로피 장식장', small: '콩쿠르 정보 · 특훈', fn: officeGo(9.68, -5.75, openCabinet) },
-    { label: S.curtainClosed ? '🪟 창문 커튼 걷기' : '🪟 창문 커튼 치기', small: S.curtainClosed ? '지금은 쳐져 있어요' : '지금은 걷혀 있어요', fn: officeGo(8, -5.6, () => { S.curtainClosed = !S.curtainClosed; setCurtain(); save(); toast(S.curtainClosed ? '커튼을 쳤어요.' : '커튼을 걷었어요. 창밖이 보여요.'); }) },
-    { label: '원장실 나가기', sub: true, fn: closePanel },
+  showPanel(BL(707 /* 🏢 원장실 무슨 일을 할까요? 고르면 그 자리로 걸어 */), [
+    { label: BL(708 /* 🖥️ 컴퓨터 */), small: BL(709 /* 시설 투자 · 광고 · 수강료 */), fn: officeGo(8, -6.2, openPC) },
+    { label: BL(710 /* 📞 전화기 */), small: hurtList().length ? BL(711 /* 🩹 넘어져 다친 학생 @0명 — 보호자께 연락하기 */, (hurtList().length)) : prankList().length ? BL(712 /* 😜 오늘 장난친 학생 @0명 — 보호자께 연락하기 */, (prankList().length)) : flags.phone ? BL(713 /* 오늘은 이미 통화했어요 */) : BL(714 /* 학부모 상담 전화 · 홍보 전화 (하루 1번) */), disabled: !!flags.phone && !prankList().length && !hurtList().length, fn: officeGo(8.65, -6.2, openPhone) },
+    { label: BL(715 /* 📚 책장 */), small: flags.book ? BL(716 /* 오늘은 이미 읽었어요 */) : BL(717 /* 책을 읽고 오늘 수업 효과 올리기 (하루 1번) */), disabled: !!flags.book, fn: officeGo(9.7, -3.3, openBooks) },
+    { label: BL(718 /* 📌 게시판 */), small: BL(719 /* 학생 기록부 · 발표회 열기 */), fn: officeGo(6.2, -3.3, openBoard) },
+    { label: BL(720 /* 🏆 트로피 장식장 */), small: BL(721 /* 콩쿠르 정보 · 특훈 */), fn: officeGo(9.68, -5.75, openCabinet) },
+    { label: S.curtainClosed ? BL(722 /* 🪟 창문 커튼 걷기 */) : BL(723 /* 🪟 창문 커튼 치기 */), small: S.curtainClosed ? BL(724 /* 지금은 쳐져 있어요 */) : BL(725 /* 지금은 걷혀 있어요 */), fn: officeGo(8, -5.6, () => { S.curtainClosed = !S.curtainClosed; setCurtain(); save(); toast(S.curtainClosed ? BL(726 /* 커튼을 쳤어요. */) : BL(727 /* 커튼을 걷었어요. 창밖이 보여요. */)); }) },
+    { label: BL(728 /* 원장실 나가기 */), sub: true, fn: closePanel },
   ]);
 }
 // 통화는 상대와 상황에 맞는 말풍선으로만 진행한다.
 function phoneScene(s,kind){
   const ad=kind==='ad',adult=s?.age==='adult',name=s?.name||'',r=today[name]||{};
-  const who=ad?'학교 담당자':adult?name+' 님':name+' '+parentOf(s);
-  const father=!ad&&!adult&&parentOf(s)==='아버지';
+  const who=ad?BL(729 /* 학교 담당자 */):adult?name+BL(730 /* 님 */):name+' '+parentOf(s);
+  const father=!ad&&!adult&&parentOf(s)===BL(326 /* 아버지 */);
   const voice=(hashName(name+'통화')+S.day)%3;
-  const intro=ad?'안녕하세요. 학교 행정실입니다.':adult?'네, 원장님. 전화 주셨네요.':
-    [ '네, 원장님. 안녕하세요.', '여보세요? 네, 통화 괜찮습니다.', '네, 안녕하세요. 무슨 일이세요?' ][voice];
-  const greet=ad?'안녕하세요, 동네 발레학원입니다.':adult?name+' 님, 안녕하세요. 발레학원 원장입니다.':
-    (father?'아버님':'어머님')+', 안녕하세요. 발레학원 원장입니다.';
+  const intro=ad?BL(732 /* 안녕하세요. 학교 행정실입니다. */):adult?BL(733 /* 네, 원장님. 전화 주셨네요. */):
+    [ BL(734 /* 네, 원장님. 안녕하세요. */), BL(735 /* 여보세요? 네, 통화 괜찮습니다. */), BL(736 /* 네, 안녕하세요. 무슨 일이세요? */) ][voice];
+  const greet=ad?BL(737 /* 안녕하세요, 동네 발레학원입니다. */):adult?name+BL(738 /* 님, 안녕하세요. 발레학원 원장입니다. */):
+    (father?BL(739 /* 아버님 */):BL(740 /* 어머님 */))+BL(741 /* , 안녕하세요. 발레학원 원장입니다. */);
   const bubbles=[[true,greet],[false,intro]];
   const title='<h2>📞 '+who+'</h2>';
   function display(buttons){
@@ -2580,42 +2588,42 @@ function phoneScene(s,kind){
     for(const [mine,words] of bubbles){
       const el=document.createElement('section'), label=document.createElement('b'),p=document.createElement('p');
       if(mine)el.className='mine';
-      label.textContent=mine?'원장님':who;p.textContent=words;el.append(label,p);list.append(el);
+      label.textContent=mine?BL(742 /* 원장님 */):who;p.textContent=words;el.append(label,p);list.append(el);
     }
     if(bubbles.length>2)$('panel').scrollTop=$('panel').scrollHeight;
   }
   let options;
   if(kind==='prank'){
-    const action=r.behavior||'친구에게 자꾸 장난을 걸었어요';
-    const repeat=r.prank>1?' 비슷한 일이 오늘만 '+r.prank+'번 있었어요.':'';
+    const action=r.behavior||BL(743 /* 친구에게 자꾸 장난을 걸었어요 */);
+    const repeat=r.prank>1?BL(744 /* 비슷한 일이 오늘만 */)+r.prank+BL(745 /* 번 있었어요. */):'';
     const reply=father?[
-      '아, 그랬군요. 죄송합니다. 저녁에 제가 따로 이야기해 볼게요.',
-      '수업에 방해가 됐겠네요. 집에서도 차례를 지키기로 약속하겠습니다.',
-      '말씀해 주셔서 감사합니다. 어떤 상황이었는지 아이 얘기도 들어 보겠습니다.'
+      BL(746 /* 아, 그랬군요. 죄송합니다. 저녁에 제가 따로 이야기해 */),
+      BL(747 /* 수업에 방해가 됐겠네요. 집에서도 차례를 지키기로 약속 */),
+      BL(748 /* 말씀해 주셔서 감사합니다. 어떤 상황이었는지 아이 얘기 */)
     ]:[
-      '아, 네. 죄송해요, 선생님. 오늘 집에 오면 꼭 얘기해 볼게요.',
-      '친구가 불편했겠어요. 다음 시간에는 그러지 않도록 같이 약속할게요.',
-      '알려 주셔서 감사해요. 집에서도 수업 시간에 지킬 약속을 한번 짚어 볼게요.'
+      BL(749 /* 아, 네. 죄송해요, 선생님. 오늘 집에 오면 꼭 얘기 */),
+      BL(750 /* 친구가 불편했겠어요. 다음 시간에는 그러지 않도록 같이 */),
+      BL(751 /* 알려 주셔서 감사해요. 집에서도 수업 시간에 지킬 약속 */)
     ];
     options=[
-      ['차분히 상황 설명하기','오늘 '+iga(name)+' '+action+'.'+repeat+' 수업 중에는 지금 하는 동작에 집중하자고 집에서도 이야기해 주실 수 있을까요?',reply[voice],'감사합니다. 저도 다음 시간에 시작 전에 한 번 더 이야기할게요.'],
-      ['함께 방법 찾기','오늘 '+iga(name)+' '+action+'.'+repeat+' 다음엔 앞줄에서 같이 해 볼까 하는데, 집에서는 어떻게 하면 집중을 잘하나요?',
-        ['할 일을 하나씩 알려 주면 잘 따라가요. 앞줄에 서 보는 것도 좋겠습니다.','먼저 시범을 보여 주시면 금방 집중하더라고요. 집에서도 얘기해 둘게요.','역할을 맡겨 주시면 꽤 열심히 해요. 수업 준비를 조금 도와보면 어떨까요?'][voice],
-        ['그럼 한 동작씩 나눠서 해 볼게요. 감사합니다.','좋아요. 다음엔 제가 먼저 보여 줄게요.','좋은 생각이에요. 매트 정리부터 부탁해 볼게요.'][voice]]
+      [BL(752 /* 차분히 상황 설명하기 */),BL(753 /* 오늘 */)+iga(name)+' '+action+'.'+repeat+BL(754 /* 수업 중에는 지금 하는 동작에 집중하자고 집에서도 이야 */),reply[voice],BL(755 /* 감사합니다. 저도 다음 시간에 시작 전에 한 번 더 이 */)],
+      [BL(756 /* 함께 방법 찾기 */),BL(753 /* 오늘 */)+iga(name)+' '+action+'.'+repeat+BL(757 /* 다음엔 앞줄에서 같이 해 볼까 하는데, 집에서는 어떻게 */),
+        [BL(758 /* 할 일을 하나씩 알려 주면 잘 따라가요. 앞줄에 서 보 */),BL(759 /* 먼저 시범을 보여 주시면 금방 집중하더라고요. 집에서도 */),BL(760 /* 역할을 맡겨 주시면 꽤 열심히 해요. 수업 준비를 조금 */)][voice],
+        [BL(761 /* 그럼 한 동작씩 나눠서 해 볼게요. 감사합니다. */),BL(762 /* 좋아요. 다음엔 제가 먼저 보여 줄게요. */),BL(763 /* 좋은 생각이에요. 매트 정리부터 부탁해 볼게요. */)][voice]]
     ];
   }else if(kind==='hurt'){
-    const part=s.age==='teen'?'발목을 삐끗해서':'무릎을 다쳐서';
-    options=[['넘어진 상황 전하기','오늘 '+iga(name)+' 연습하다 넘어졌어요. '+part+' 수업은 멈추고 옆에서 쉬게 했어요. 상태를 같이 확인해 주시겠어요?',
-      ['네, 지금 데리러 가겠습니다. 도착하면 다시 연락드릴게요.','많이 놀랐겠네요. 제가 가서 확인할게요. 곁에 계셔 주셔서 감사합니다.','네, 알려 주셔서 감사합니다. 아이 상태부터 살펴볼게요.'][voice],'네. 오시면 오늘 있었던 일을 자세히 말씀드릴게요.']];
+    const part=s.age==='teen'?BL(764 /* 발목을 삐끗해서 */):BL(765 /* 무릎을 다쳐서 */);
+    options=[[BL(766 /* 넘어진 상황 전하기 */),BL(753 /* 오늘 */)+iga(name)+BL(767 /* 연습하다 넘어졌어요. */)+part+BL(768 /* 수업은 멈추고 옆에서 쉬게 했어요. 상태를 같이 확인해 */),
+      [BL(769 /* 네, 지금 데리러 가겠습니다. 도착하면 다시 연락드릴게 */),BL(770 /* 많이 놀랐겠네요. 제가 가서 확인할게요. 곁에 계셔 주 */),BL(771 /* 네, 알려 주셔서 감사합니다. 아이 상태부터 살펴볼게요 */)][voice],BL(772 /* 네. 오시면 오늘 있었던 일을 자세히 말씀드릴게요. */)]];
   }else if(ad){
-    options=[['체험 수업 안내하기','발레 체험 수업 안내문을 보내 드려도 될까요?','일정과 대상 연령을 적어서 보내 주세요. 확인해 보겠습니다.','네, 이번 주 일정과 함께 보내 드릴게요. 감사합니다.']];
+    options=[[BL(773 /* 체험 수업 안내하기 */),BL(774 /* 발레 체험 수업 안내문을 보내 드려도 될까요? */),BL(775 /* 일정과 대상 연령을 적어서 보내 주세요. 확인해 보겠습 */),BL(776 /* 네, 이번 주 일정과 함께 보내 드릴게요. 감사합니다. */)]];
   }else if(adult){
-    options=[['요즘 수업은 어떤지 묻기','요즘 수업 속도는 어떠세요? 더 연습해 보고 싶은 동작이 있으신가요?',
-      ['회전할 때 시선 두는 게 어려워요. 한 번 더 해 보고 싶어요.','속도는 괜찮아요. 마무리 스트레칭 시간이 조금 더 길었으면 좋겠어요.','바에서 균형 잡는 걸 더 연습해 보고 싶어요.'][voice],'좋아요. 다음 수업 준비할 때 참고할게요. 감사합니다.']];
+    options=[[BL(777 /* 요즘 수업은 어떤지 묻기 */),BL(778 /* 요즘 수업 속도는 어떠세요? 더 연습해 보고 싶은 동작 */),
+      [BL(779 /* 회전할 때 시선 두는 게 어려워요. 한 번 더 해 보고 */),BL(780 /* 속도는 괜찮아요. 마무리 스트레칭 시간이 조금 더 길었 */),BL(781 /* 바에서 균형 잡는 걸 더 연습해 보고 싶어요. */)][voice],BL(782 /* 좋아요. 다음 수업 준비할 때 참고할게요. 감사합니다. */)]];
   }else{
-    options=[['학원 생활 이야기하기','요즘 '+iga(name)+' 집에서 발레 수업 얘기를 좀 하나요?',
-      ['거실에서 연습하느라 바빠요. 요즘은 턴이 제일 재미있답니다.','집에서도 음악만 나오면 팔부터 둥글게 만들어요.','친구들이랑 같이 연습하는 시간이 좋대요. 신경 써 주셔서 감사합니다.'][voice],
-      '그렇군요. 다음 시간에도 즐겁게 연습할 수 있게 도와줄게요.']];
+    options=[[BL(783 /* 학원 생활 이야기하기 */),BL(784 /* 요즘 */)+iga(name)+BL(785 /* 집에서 발레 수업 얘기를 좀 하나요? */),
+      [BL(786 /* 거실에서 연습하느라 바빠요. 요즘은 턴이 제일 재미있답 */),BL(787 /* 집에서도 음악만 나오면 팔부터 둥글게 만들어요. */),BL(788 /* 친구들이랑 같이 연습하는 시간이 좋대요. 신경 써 주셔 */)][voice],
+      BL(789 /* 그렇군요. 다음 시간에도 즐겁게 연습할 수 있게 도와줄 */)]];
   }
   display([...options.map(([label,request,answer,last])=>({label,fn:()=>{
     bubbles.push([true,request],[false,answer],[true,last]);
@@ -2623,51 +2631,51 @@ function phoneScene(s,kind){
     else if(kind==='hurt'){r.toldHurt=true;s.sat=clamp(s.sat+3,0,100);}
     else{flags.phone=true;if(ad)S.promo=1;else s.sat=clamp(s.sat+6,0,100);}
     save();updateHud();
-    display([{label:'통화 마치기',fn:openPhone},{label:'전화 내려놓기',sub:true,fn:closePanel}]);
-  }})),{label:'나중에 다시 전화하기',sub:true,fn:openPhone}]);
+    display([{label:BL(790 /* 통화 마치기 */),fn:openPhone},{label:BL(791 /* 전화 내려놓기 */),sub:true,fn:closePanel}]);
+  }})),{label:BL(792 /* 나중에 다시 전화하기 */),sub:true,fn:openPhone}]);
 }
 function openPhone(){
   const btns=[];
   const contact=(x,kind,label,small)=>({label,small,fn:()=>phoneScene(x,kind)});
-  for(const x of hurtList())btns.push(contact(x,'hurt','🩹 '+x.name+' '+parentOf(x)+'께 넘어진 일 알리기','당일 연락'));
-  for(const x of prankList())btns.push(contact(x,'prank','💬 '+x.name+' '+parentOf(x)+'께 장난친 일 알리기','수업 중 장난 '+today[x.name].prank+'번'));
-  btns.push({label:'전화 내려놓기',sub:true,fn:openOffice});
+  for(const x of hurtList())btns.push(contact(x,'hurt','🩹 '+x.name+' '+parentOf(x)+BL(793 /* 께 넘어진 일 알리기 */),BL(794 /* 당일 연락 */)));
+  for(const x of prankList())btns.push(contact(x,'prank','💬 '+x.name+' '+parentOf(x)+BL(795 /* 께 장난친 일 알리기 */),BL(796 /* 수업 중 장난 */)+today[x.name].prank+BL(797 /* 번 */)));
+  btns.push({label:BL(791 /* 전화 내려놓기 */),sub:true,fn:openOffice});
   if(!flags.phone){
-    btns.push(contact(null,'ad','📣 학교에 홍보 전화','상담 한 팀 추가'));
-    for(const x of S.students)btns.push(contact(x,'check',x.name+(x.age==='adult'?' 님': ' '+parentOf(x))+'께 안부 전화',CLASSES[x.cls].name+' · 만족도 '+Math.round(x.sat)));
+    btns.push(contact(null,'ad',BL(798 /* 📣 학교에 홍보 전화 */),BL(799 /* 상담 한 팀 추가 */)));
+    for(const x of S.students)btns.push(contact(x,'check',x.name+(x.age==='adult'?BL(730 /* 님 */): ' '+parentOf(x))+BL(800 /* 께 안부 전화 */),CLASSES[x.cls].name+BL(801 /* · 만족도 */)+Math.round(x.sat)));
   }
-  showPanel('<h2>📞 전화기</h2><p>장난과 부상 연락은 언제든 할 수 있어요. 안부와 홍보 전화는 하루 한 통이에요.</p>',btns);
+  showPanel(BL(802 /* 📞 전화기 장난과 부상 연락은 언제든 할 수 있어요. */),btns);
   $('panel').scrollTop=0;
 }
 function openBooks() {
   const read = (msg, f) => () => { flags.book = true; f(); closePanel(); toast(msg); updateHud(); save(); chime(); };
-  showPanel('<h2>📚 책장</h2><p>하루에 한 권만 읽을 수 있어요. 어떤 책을 읽을까요?</p>', [
-    { label: '『발레 교수법』', small: '오늘 자세 교정 효과 2배', fn: read('📖 교수법을 공부했어요. 오늘 자세 교정 효과 2배!', () => { flags.fixBoost = true; }) },
-    { label: '『아이들의 마음』', small: '오늘은 교정이 필요한 곳을 더 빨리 표시해 줘요', fn: read('📖 오늘은 학생들의 자세가 더 빨리 눈에 들어와요.', () => { flags.quickHint = true; }) },
-    { label: '『발레의 역사』', small: '평판 +1', fn: read('📖 교양이 쌓였어요. 평판 +1', () => { S.rep = clamp(S.rep + 1, 0, 100); }) },
-    { label: '돌아가기', sub: true, fn: openOffice },
+  showPanel(BL(803 /* 📚 책장 하루에 한 권만 읽을 수 있어요. 어떤 책을 */), [
+    { label: BL(804 /* 『발레 교수법』 */), small: BL(805 /* 오늘 자세 교정 효과 2배 */), fn: read(BL(806 /* 📖 교수법을 공부했어요. 오늘 자세 교정 효과 2배! */), () => { flags.fixBoost = true; }) },
+    { label: BL(807 /* 『아이들의 마음』 */), small: BL(808 /* 오늘은 교정이 필요한 곳을 더 빨리 표시해 줘요 */), fn: read(BL(809 /* 📖 오늘은 학생들의 자세가 더 빨리 눈에 들어와요. */), () => { flags.quickHint = true; }) },
+    { label: BL(810 /* 『발레의 역사』 */), small: BL(811 /* 평판 +1 */), fn: read(BL(812 /* 📖 교양이 쌓였어요. 평판 +1 */), () => { S.rep = clamp(S.rep + 1, 0, 100); }) },
+    { label: BL(592 /* 돌아가기 */), sub: true, fn: openOffice },
   ]);
 }
 function openAlbum() {
-  showPanel(`<h2>📸 수업 사진 앨범</h2>${album.length ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + album.map(p => `<div style="background:#fff;padding:6px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.2)"><img src="${p.url}" style="width:100%;display:block"><small>${p.cap}</small></div>`).join('') + '</div>' : '<p>아직 찍은 사진이 없어요. 수업 중에 📸 사진 찍기를 눌러 보세요.</p>'}<p><small>앨범은 게임을 켜 둔 동안만 보관돼요.</small></p>`, [{ label: '돌아가기', sub: true, fn: openBoard }]);
+  showPanel(BL(813 /* 📸 수업 사진 앨범 @0 앨범은 게임을 켜 둔 동안만 */, (album.length ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + album.map(p => `<div style="background:#fff;padding:6px;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.2)"><img src="${p.url}" style="width:100%;display:block"><small>${p.cap}</small></div>`).join('') + '</div>' : BL(814 /* 아직 찍은 사진이 없어요. 수업 중에 📸 사진 찍기를 */))), [{ label: BL(592 /* 돌아가기 */), sub: true, fn: openBoard }]);
 }
 function tenureText(s){
   const n=Math.max(1,S.day-(s.enrolledDay??S.day)+1);
-  return (s.sinceMigration?'기록 시작 후 ':'등록 ')+(n>=365?Math.floor(n/365)+'년 '+n%365+'일':n+'일째');
+  return (s.sinceMigration?BL(815 /* 기록 시작 후 */):BL(816 /* 등록 */))+(n>=365?Math.floor(n/365)+BL(817 /* 년 */)+n%365+BL(205 /* 일 */):n+BL(818 /* 일째 */));
 }
 function openBoard() {
-  const rows = S.students.map(x => { const need = PROMOTE[x.cls]; return `<tr><td>${CLASSES[x.cls].name[0]}반 · ${x.name} (${AGES[x.age].label})<br><small>${tenureText(x)}</small></td><td>실력 ${x.skill}${need !== undefined ? ' / 승급 ' + need : ''} · 만족 ${Math.round(x.sat)}</td></tr>`; }).join('');
+  const rows = S.students.map(x => { const need = PROMOTE[x.cls]; return BL(819 /* @0반 · @1 (@2) @3 실력 @4@5 · 만족  */, (CLASSES[x.cls].name[0]), (x.name), (AGES[x.age].label), (tenureText(x)), (x.skill), (need !== undefined ? BL(820 /* / 승급 */) + need : ''), (Math.round(x.sat))); }).join('');
   const wait = 4 - (S.day - (S.lastRecital === undefined ? -99 : S.lastRecital));
-  showPanel(`<h2>📌 게시판</h2><p><b>학생 기록부</b></p>${rows ? `<table>${rows}</table>` : '<p>아직 학생이 없어요.</p>'}`, [
-    { label: '🎭 발표회 열기 (준비비 40만원)', small: S.students.length < 3 ? '학생이 3명 이상 필요해요' : wait > 0 ? `다음 발표회까지 ${wait}일 남았어요` : '입장권 수입과 평판을 얻어요', disabled: S.students.length < 3 || wait > 0 || S.money < 40, fn: recital },
-    { label: '🎓 발레단 입단 오디션 보내기', small: inClass(2).some(x => x.skill >= 60) ? 'C반에서 실력이 가장 높은 학생이 무대에서 독무를 춰요' : 'C반(전공)에 실력 60 이상인 학생이 있어야 해요', disabled: !inClass(2).some(x => x.skill >= 60), fn: audition },
-    { label: `📸 수업 사진 앨범 (${album.length}장)`, fn: openAlbum },
-    { label: '돌아가기', sub: true, fn: openOffice },
+  showPanel(BL(821 /* 📌 게시판 학생 기록부 @0 */, (rows ? `<table>${rows}</table>` : BL(822 /* 아직 학생이 없어요. */))), [
+    { label: BL(823 /* 🎭 발표회 열기 (준비비 40만원) */), small: S.students.length < 3 ? BL(824 /* 학생이 3명 이상 필요해요 */) : wait > 0 ? BL(825 /* 다음 발표회까지 @0일 남았어요 */, (wait)) : BL(826 /* 입장권 수입과 평판을 얻어요 */), disabled: S.students.length < 3 || wait > 0 || S.money < 40, fn: recital },
+    { label: BL(827 /* 🎓 발레단 입단 오디션 보내기 */), small: inClass(2).some(x => x.skill >= 60) ? BL(828 /* C반에서 실력이 가장 높은 학생이 무대에서 독무를 춰요 */) : BL(829 /* C반(전공)에 실력 60 이상인 학생이 있어야 해요 */), disabled: !inClass(2).some(x => x.skill >= 60), fn: audition },
+    { label: BL(830 /* 📸 수업 사진 앨범 (@0장) */, (album.length)), fn: openAlbum },
+    { label: BL(592 /* 돌아가기 */), sub: true, fn: openOffice },
   ]);
 }
 // ───────── 무대 공연: 객석에서 지켜보며 알맞은 때에 큐 사인을 준다 ─────────
-const STAGE_SEQ = [['stand', 2.5, '입장 · 인사'], ['releve', 3, '포르 드 브라'], ['arabesque', 3.2, '아라베스크'], ['saute', 3, '소테'], ['pirouette', 3.2, '피루엣'], ['jete', 2.6, '그랑 주테'], ['reverence', 3.5, '레베랑스']];
-const CHOREO_MOVES = [['releve', '포르 드 브라', 1], ['b_plie', '플리에', 1], ['saute', '소테 점프', 1], ['arabesque', '아라베스크', 2], ['pirouette', '피루엣', 3], ['jete', '그랑 주테', 3]]; // [자세, 이름, 난이도]
+const STAGE_SEQ = [['stand', 2.5, BL(831 /* 입장 · 인사 */)], ['releve', 3, BL(160 /* 포르 드 브라 */)], ['arabesque', 3.2, BL(161 /* 아라베스크 */)], ['saute', 3, BL(193 /* 소테 */)], ['pirouette', 3.2, BL(162 /* 피루엣 */)], ['jete', 2.6, BL(189 /* 그랑 주테 */)], ['reverence', 3.5, BL(832 /* 레베랑스 */)]];
+const CHOREO_MOVES = [['releve', BL(160 /* 포르 드 브라 */), 1], ['b_plie', BL(155 /* 플리에 */), 1], ['saute', BL(833 /* 소테 점프 */), 1], ['arabesque', BL(161 /* 아라베스크 */), 2], ['pirouette', BL(162 /* 피루엣 */), 3], ['jete', BL(189 /* 그랑 주테 */), 3]]; // [자세, 이름, 난이도]
 let stage = null;
 function applause() { // 박수 소리
   if (!ensureAudio()) return;
@@ -2693,7 +2701,7 @@ function startStage(kind, cb, solo, seq) {
   scene.background.set(0x140a12);
   phase = 'stage'; player.dest = null; player.queue = []; player.x = SX; player.z = SZ + 5.85; player.yaw = 0; player.pitch = 0.0;
   $('classbar').style.display = 'block'; $('classfill').style.width = '0%';
-  setObjective(kind === 'audition' ? `🎓 발레단 입단 오디션 · ${perf[0].name}의 독무 · ✨ 버튼이 뜨면 눌러서 큐 사인을 주세요` : kind === 'contest' ? `🏆 콩쿠르 무대 · ${perf[0].name}의 독무 · ✨ 버튼이 뜨면 눌러서 큐 사인을 주세요` : '🎭 발표회 공연 중 · ✨ 버튼이 뜨면 눌러서 큐 사인을 주세요');
+  setObjective(kind === 'audition' ? BL(834 /* 🎓 발레단 입단 오디션 · @0의 독무 · ✨ 버튼이 */, (perf[0].name)) : kind === 'contest' ? BL(835 /* 🏆 콩쿠르 무대 · @0의 독무 · ✨ 버튼이 뜨면  */, (perf[0].name)) : BL(836 /* 🎭 발표회 공연 중 · ✨ 버튼이 뜨면 눌러서 큐 사 */));
   playMusic(kind === 'recital' ? 'swanlake' : 'sugarplum');
 }
 function updateStage(dt) {
@@ -2705,7 +2713,7 @@ function updateStage(dt) {
     d.pose = st.t < 0 ? 'stand' : cur[0];
     if (st.kind !== 'recital' && cur[0] === 'jete') d.g.position.x = SX + Math.sin(clamp((st.t - acc) / cur[1], 0, 1) * Math.PI * 2) * 2.4; // 독무는 무대를 넓게 쓴다
   }
-  $('classtxt').textContent = st.t < 0 ? '막이 오릅니다…' : `${st.kind === 'audition' ? '🎓 오디션' : st.kind === 'contest' ? '🏆 콩쿠르' : '🎭 발표회'} · ${cur[2]}`;
+  $('classtxt').textContent = st.t < 0 ? BL(837 /* 막이 오릅니다… */) : `${st.kind === 'audition' ? BL(838 /* 🎓 오디션 */) : st.kind === 'contest' ? BL(224 /* 🏆 콩쿠르 */) : BL(223 /* 🎭 발표회 */)} · ${cur[2]}`;
   $('classfill').style.width = clamp(st.t / st.len * 100, 0, 100) + '%';
   $('musictxt').textContent = music.key ? '♪ ' + TRACKS[music.key].title : '';
   st.cueOpen = false; st.cues.forEach((c, i) => { if (st.t >= c && st.t < c + 1.8 && !st.cueDone[i]) { st.cueOpen = true; st.cue = i; } });
@@ -2714,7 +2722,7 @@ function updateStage(dt) {
 function stageCue() {
   const st = stage; if (!st || !st.cueOpen) return;
   st.cueDone[st.cue] = true; st.hits++; st.cueOpen = false; chime();
-  toast(pick(['✨ 딱 맞는 큐 사인! 동작이 더 커졌어요.', '✨ 좋아요! 표정이 환해졌어요.', '✨ 타이밍 최고! 객석이 술렁여요.']));
+  toast(pick([BL(839 /* ✨ 딱 맞는 큐 사인! 동작이 더 커졌어요. */), BL(840 /* ✨ 좋아요! 표정이 환해졌어요. */), BL(841 /* ✨ 타이밍 최고! 객석이 술렁여요. */)]));
 }
 function endStage() {
   const st = stage; phase = 'stageEnd'; applause(); st.ds.forEach(d => { d.pose = 'reverence'; });
@@ -2724,26 +2732,26 @@ function endStage() {
     if(phase==='class'){ $('classbar').style.display='block';classView(true); }
     st.cb(st.hits);
   };
-  if (st.kind === 'audition') return showPanel(`<h2>🎓 오디션 독무가 끝났어요</h2><p>심사위원들이 고개를 끄덕이며 점수를 적고 있어요. 큐 사인 <b>${st.hits} / 3</b>번 성공 (점수 +${st.hits * 2})</p>`, [{ label: '합격 발표 들으러 가기', fn: () => { closePanel(); done(); } }]);
-  if (st.kind === 'recital') return showPanel(`<h2>👏 박수갈채!</h2><p>공연이 끝나고 객석에서 큰 박수가 쏟아졌어요.</p><p>큐 사인 <b>${st.hits} / 3</b>번 성공${st.hits ? ` → 입장권 수입 +${st.hits * 10}%` : ''}</p>`, [{ label: '무대 인사를 하고 돌아가기', fn: () => { closePanel(); done(); } }]);
+  if (st.kind === 'audition') return showPanel(BL(842 /* 🎓 오디션 독무가 끝났어요 심사위원들이 고개를 끄덕이 */, (st.hits), (st.hits * 2)), [{ label: BL(843 /* 합격 발표 들으러 가기 */), fn: () => { closePanel(); done(); } }]);
+  if (st.kind === 'recital') return showPanel(BL(844 /* 👏 박수갈채! 공연이 끝나고 객석에서 큰 박수가 쏟아 */, (st.hits), (st.hits ? BL(845 /* → 입장권 수입 +@0% */, (st.hits * 10)) : '')), [{ label: BL(846 /* 무대 인사를 하고 돌아가기 */), fn: () => { closePanel(); done(); } }]);
   const best = st.ds[0].data, need = 15 + S.trophies * 14, bonus = st.hits * 1.5;
-  showPanel(`<h2>🏆 독무가 끝났어요</h2><p>${iga(best.name)} 무대를 마치고 인사합니다. 심사위원들이 점수를 적고 있어요.</p><table><tr><td>실력</td><td>${best.skill}점</td></tr><tr><td>큐 사인 보너스 (${st.hits}/3)</td><td>+${bonus}점</td></tr><tr><td><b>무대 점수</b></td><td><b>${Math.round((best.skill + bonus) * 10) / 10}점</b></td></tr><tr><td>입상 기준</td><td>${need}점</td></tr></table>`, [{ label: '결과 발표 들으러 가기', fn: () => { closePanel(); done(); } }]);
+  showPanel(BL(847 /* 🏆 독무가 끝났어요 @0 무대를 마치고 인사합니다.  */, (iga(best.name)), (best.skill), (st.hits), (bonus), (Math.round((best.skill + bonus) * 10) / 10), (need)), [{ label: BL(848 /* 결과 발표 들으러 가기 */), fn: () => { closePanel(); done(); } }]);
 }
 let choreo = [];
 function recital() { choreo = []; openChoreo(); } // 발표회: 먼저 안무를 짜고, 극장 무대에서 직접 공연한다
 function openChoreo() {
   const avg = S.students.slice().sort((a, b) => b.skill - a.skill).slice(0, 15).reduce((a, x, _, arr) => a + x.skill / arr.length, 0);
   const need = [0, 0, 15, 30], stars = d => '★'.repeat(d) + '☆'.repeat(3 - d);
-  const list = choreo.length ? choreo.map((m, i) => `${i + 1}. ${m[1]}`).join(' → ') : '(아직 없음)';
-  const btns = choreo.length < 5 ? CHOREO_MOVES.map(m => ({ label: `${m[1]} ${stars(m[2])}`, small: avg >= need[m[2]] ? '우리 학생들이 잘할 수 있어요' : `조금 어려워요 (무대 평균 실력 ${need[m[2]]} 이상 필요)`, fn: () => { choreo.push(m); openChoreo(); } })) : [];
-  if (choreo.length) btns.push({ label: '↩ 마지막 동작 지우기', sub: true, fn: () => { choreo.pop(); openChoreo(); } });
-  if (choreo.length >= 5) btns.unshift({ label: '🎭 이 안무로 공연 시작!', fn: () => {
+  const list = choreo.length ? choreo.map((m, i) => `${i + 1}. ${m[1]}`).join(' → ') : BL(849 /* (아직 없음) */);
+  const btns = choreo.length < 5 ? CHOREO_MOVES.map(m => ({ label: `${m[1]} ${stars(m[2])}`, small: avg >= need[m[2]] ? BL(850 /* 우리 학생들이 잘할 수 있어요 */) : BL(851 /* 조금 어려워요 (무대 평균 실력 @0 이상 필요) */, (need[m[2]])), fn: () => { choreo.push(m); openChoreo(); } })) : [];
+  if (choreo.length) btns.push({ label: BL(852 /* ↩ 마지막 동작 지우기 */), sub: true, fn: () => { choreo.pop(); openChoreo(); } });
+  if (choreo.length >= 5) btns.unshift({ label: BL(853 /* 🎭 이 안무로 공연 시작! */), fn: () => {
     const uniq = new Set(choreo.map(m => m[0])).size, ok = choreo.filter(m => avg >= need[m[2]]), hard = choreo.filter(m => avg < need[m[2]]).length;
     flags.choreo = { score: uniq + ok.reduce((a, m) => a + m[2], 0) - hard * 2, uniq, hard };
-    startStage('recital', recitalResult, null, [['stand', 2.5, '입장 · 인사'], ...choreo.map(m => [m[0], 3, m[1]]), ['reverence', 3.5, '레베랑스']]);
+    startStage('recital', recitalResult, null, [['stand', 2.5, BL(831 /* 입장 · 인사 */)], ...choreo.map(m => [m[0], 3, m[1]]), ['reverence', 3.5, BL(832 /* 레베랑스 */)]]);
   } });
-  btns.push({ label: '취소', sub: true, fn: openOffice });
-  showPanel(`<h2>🎼 발표회 안무 짜기</h2><p>동작을 <b>5개</b> 골라 순서를 정하세요. 여러 가지 동작을 섞을수록, 그리고 학생들 실력에 맞는 어려운 동작일수록 관객이 좋아해요.</p><p>무대에 서는 학생들의 평균 실력: <b>${avg.toFixed(1)}</b></p><p><b>안무</b> (${choreo.length}/5): ${list}</p>`, btns);
+  btns.push({ label: BL(601 /* 취소 */), sub: true, fn: openOffice });
+  showPanel(BL(854 /* 🎼 발표회 안무 짜기 동작을 5개 골라 순서를 정하세 */, (avg.toFixed(1)), (choreo.length), (list)), btns);
 }
 function recitalResult(hits) {
   const n = S.students.length, avg = S.students.reduce((a, x) => a + x.skill, 0) / n, star = bestStudent();
@@ -2751,25 +2759,25 @@ function recitalResult(hits) {
   const income = Math.round(Math.min(n, 15) * (8 + avg * 0.8) * (1 + hits * 0.1) * chMul), rp = Math.round((2 + avg / 8) * 10) / 10;
   S.money += income - 40; S.rep = clamp(S.rep + rp, 0, 100); all(x => { x.sat = clamp(x.sat + 5, 0, 100); }); S.lastRecital = S.day;
   updateHud(); save(); chime();
-  showPanel(`<h2>🎭 발표회 대성공!</h2><p>오늘의 주인공은 <b>${star.name}</b>! 객석에서 박수가 쏟아졌어요.</p><p>🎼 안무 점수 <b>${ch.score}점</b> · 서로 다른 동작 ${ch.uniq}가지${ch.hard ? ` · 너무 어려워 흔들린 동작 ${ch.hard}개` : ''} → 수입 ${Math.round(chMul * 100)}%</p><table><tr><td>입장권 수입</td><td>+${income}만원</td></tr><tr><td>준비비</td><td>-40만원</td></tr><tr><td>평판</td><td>+${rp}</td></tr><tr><td>전원 만족도</td><td>+5</td></tr></table>`, [{ label: '좋아요!', fn: openOffice }]);
+  showPanel(BL(855 /* 🎭 발표회 대성공! 오늘의 주인공은 @0 ! 객석에서 */, (star.name), (ch.score), (ch.uniq), (ch.hard ? BL(856 /* · 너무 어려워 흔들린 동작 @0개 */, (ch.hard)) : ''), (Math.round(chMul * 100)), (income), (rp)), [{ label: BL(529 /* 좋아요! */), fn: openOffice }]);
 }
 function openCabinet() {
   const best = bestStudent(), need = 15 + S.trophies * 14, dday = (5 - S.day % 5) % 5;
   const tr = S.tier || 0, canUp = tr < TIERS.length - 1, upCost = TIER_COST[tr], upTro = (tr + 1) * 2;
-  showPanel(`<h2>🏆 트로피 장식장</h2><p>학원 등급: <b>🏫 ${TIERS[tr]}</b>${(S.alumni || []).length ? `<br>🎓 명예의 전당: ${S.alumni.map(x => x.name).join(', ')}` : ''}</p><p>모은 트로피: <b>${S.trophies}개</b><br>다음 콩쿠르: <b>${dday ? dday + '일 뒤' : '오늘 저녁!'}</b> · 입상에 필요한 실력 <b>${need}</b><br>${best ? `출전 예정: <b>${best.name}</b> (실력 ${best.skill})` : '출전할 학생이 아직 없어요.'}</p>`, [
-    ...(canUp ? [{ label: `🏫 학원 승격 신청 → ${TIERS[tr + 1]}`, small: `조건: 평판 100 · 트로피 ${upTro}개 · ${upCost}만원 (지금: 평판 ${Math.round(S.rep)} · 트로피 ${S.trophies}개 · ${Math.round(S.money)}만원)`, disabled: S.rep < 100 || S.trophies < upTro || S.money < upCost, fn: promoteAcademy }] : []),
-    { label: '🏅 콩쿠르 특훈 시키기 (20만원)', small: flags.train ? '오늘은 이미 특훈했어요' : best ? `${best.name}의 실력 +2` : '학생이 필요해요', disabled: !best || !!flags.train || S.money < 20,
-      fn: () => { flags.train = true; S.money -= 20; best.skill = Math.round((best.skill + 2) * 10) / 10; updateHud(); save(); toast(`🏅 ${iga(best.name)} 특훈을 받았어요. 실력 +2`); chime(); openCabinet(); } },
-    { label: '돌아가기', sub: true, fn: openOffice },
+  showPanel(BL(857 /* 🏆 트로피 장식장 학원 등급: 🏫 @0 @1 모은  */, (TIERS[tr]), ((S.alumni || []).length ? BL(858 /* 🎓 명예의 전당: @0 */, (S.alumni.map(x => x.name).join(', '))) : ''), (S.trophies), (dday ? dday + BL(859 /* 일 뒤 */) : BL(860 /* 오늘 저녁! */)), (need), (best ? BL(861 /* 출전 예정: @0 (실력 @1) */, (best.name), (best.skill)) : BL(862 /* 출전할 학생이 아직 없어요. */))), [
+    ...(canUp ? [{ label: BL(863 /* 🏫 학원 승격 신청 → @0 */, (TIERS[tr + 1])), small: BL(864 /* 조건: 평판 100 · 트로피 @0개 · @1만원 (지 */, (upTro), (upCost), (Math.round(S.rep)), (S.trophies), (Math.round(S.money))), disabled: S.rep < 100 || S.trophies < upTro || S.money < upCost, fn: promoteAcademy }] : []),
+    { label: BL(865 /* 🏅 콩쿠르 특훈 시키기 (20만원) */), small: flags.train ? BL(866 /* 오늘은 이미 특훈했어요 */) : best ? BL(867 /* @0의 실력 +2 */, (best.name)) : BL(868 /* 학생이 필요해요 */), disabled: !best || !!flags.train || S.money < 20,
+      fn: () => { flags.train = true; S.money -= 20; best.skill = Math.round((best.skill + 2) * 10) / 10; updateHud(); save(); toast(BL(869 /* 🏅 @0 특훈을 받았어요. 실력 +2 */, (iga(best.name)))); chime(); openCabinet(); } },
+    { label: BL(592 /* 돌아가기 */), sub: true, fn: openOffice },
   ]);
 }
 function openPC() {
   const btns = SHOP.map(it => {
     const active = !!S.up[it.id], stored = !!S.stored?.[it.id];
-    const name = it.id === 'teacher' && (active || stored) ? '보조 강사' : it.name;
+    const name = it.id === 'teacher' && (active || stored) ? BL(275 /* 보조 강사 */) : it.name;
     return {
-      label: name + (active ? ' · 빼기' : stored ? ' · 다시 배치' : ' — ' + it.cost + '만원'),
-      small: active ? '사용 중 · ' + it.desc : stored ? '무료로 다시 배치' + (it.id === 'teacher' ? ' · 일급 15만원' : '') : it.desc,
+      label: name + (active ? BL(518 /* · 빼기 */) : stored ? BL(870 /* · 다시 배치 */) : ' — ' + it.cost + BL(871 /* 만원 */)),
+      small: active ? BL(872 /* 사용 중 · */) + it.desc : stored ? BL(873 /* 무료로 다시 배치 */) + (it.id === 'teacher' ? BL(874 /* · 일급 15만원 */) : '') : it.desc,
       sub: active, disabled: !active && !stored && S.money < it.cost,
       fn: () => {
         if (active) {
@@ -2788,12 +2796,11 @@ function openPC() {
       }
     };
   });
-  btns.push({ label: `전단지 광고 — 40만원`, small: S.flyers ? '이미 내일 광고가 예약되어 있어요' : '상담 2팀 추가 · 하루 최대 2팀으로 분산', disabled: S.money < 40 || !!S.flyers,
-    fn: () => { S.money -= 40; S.flyers = 1; updateHud(); save(); toast('내일 전단지를 돌립니다!'); openPC(); } });
-  btns.push({ label: '컴퓨터 끄기', sub: true, fn: openOffice });
-  const roster = S.students.length ? '<table>' + S.students.map(s => `<tr><td>${CLASSES[s.cls].name} · ${s.name}</td><td>실력 ${s.skill} · 만족도 ${Math.round(s.sat)}</td></tr>`).join('') + '</table>' : '<p>아직 등록한 학생이 없습니다.</p>';
-  showPanel(`<h2>🖥️ 학원 관리</h2><p>자금 <b>${Math.round(S.money)}만원</b> · 하루 고정 지출 ${RENT + (S.up.teacher ? TEACHER_PAY : 0)}만원</p><p>빼도 구매 비용은 돌아오지 않아요. 무료로 다시 배치할 수 있어요.</p>
-    <div class="row">수강료(1회): <button id="tm" class="sub">−</button><b>${S.tuition}만원</b><button id="tp" class="sub">＋</button><small>비쌀수록 등록률·만족도 ↓</small></div>`, btns);
+  btns.push({ label: BL(875 /* 전단지 광고 — 40만원 */), small: S.flyers ? BL(876 /* 이미 내일 광고가 예약되어 있어요 */) : BL(877 /* 상담 2팀 추가 · 하루 최대 2팀으로 분산 */), disabled: S.money < 40 || !!S.flyers,
+    fn: () => { S.money -= 40; S.flyers = 1; updateHud(); save(); toast(BL(878 /* 내일 전단지를 돌립니다! */)); openPC(); } });
+  btns.push({ label: BL(586 /* 컴퓨터 끄기 */), sub: true, fn: openOffice });
+  const roster = S.students.length ? '<table>' + S.students.map(s => BL(879 /* @0 · @1 실력 @2 · 만족도 @3 */, (CLASSES[s.cls].name), (s.name), (s.skill), (Math.round(s.sat)))).join('') + '</table>' : BL(880 /* 아직 등록한 학생이 없습니다. */);
+  showPanel(BL(881 /* 🖥️ 학원 관리 자금 @0만원 · 하루 고정 지출 @ */, (Math.round(S.money)), (RENT + (S.up.teacher ? TEACHER_PAY : 0)), (S.tuition)), btns);
   $('tm').onclick = () => { S.tuition = clamp(S.tuition - 1, 4, 16); save(); openPC(); };
   $('tp').onclick = () => { S.tuition = clamp(S.tuition + 1, 4, 16); save(); openPC(); };
 }
@@ -2803,35 +2810,35 @@ let current = null;
 function interactList() {
   const list = [];
   if (phase === 'class') {
-    for(const d of lessonStudents())if(d.worry)list.push({d,direct:true,urgent:true,x:d.g.position.x,z:d.g.position.z,ys:[.5,.9],pr:.4,icon:d.worry.cry?'😢':'💗',text:d.data.name+' 이야기 듣기',fn:()=>comfort(d)});
-    studentDancers().forEach(d => { if (d.fall > 0) list.push({ d, x: d.g.position.x, z: d.g.position.z, ys: [0.2, 0.6, 1.0], pr: 0.45, icon: '🩹', urgent: true, text: `넘어진 ${d.data.name} 살펴보기`, ok: () => d.fall > 0, fn: () => checkFall(d) }); });
-    studentDancers().forEach(d => { if (d.prank > 0) list.push({ d, x: d.g.position.x, z: d.g.position.z, ys: [0.3, 0.8, 1.3], pr: 0.45, icon: '💬', urgent: true, text: `${d.data.name} ${d.mischief.title} 말리기`, ok: () => d.prank > 0,
+    for(const d of lessonStudents())if(d.worry)list.push({d,direct:true,urgent:true,x:d.g.position.x,z:d.g.position.z,ys:[.5,.9],pr:.4,icon:d.worry.cry?'😢':'💗',text:d.data.name+BL(882 /* 이야기 듣기 */),fn:()=>comfort(d)});
+    studentDancers().forEach(d => { if (d.fall > 0) list.push({ d, x: d.g.position.x, z: d.g.position.z, ys: [0.2, 0.6, 1.0], pr: 0.45, icon: '🩹', urgent: true, text: BL(883 /* 넘어진 @0 살펴보기 */, (d.data.name)), ok: () => d.fall > 0, fn: () => checkFall(d) }); });
+    studentDancers().forEach(d => { if (d.prank > 0) list.push({ d, x: d.g.position.x, z: d.g.position.z, ys: [0.3, 0.8, 1.3], pr: 0.45, icon: '💬', urgent: true, text: BL(884 /* @0 @1 말리기 */, (d.data.name), (d.mischief.title)), ok: () => d.prank > 0,
       fn: () => { flags.cared = 1; d.prank = 0; toast(`${d.data.name}: "${d.mischief.reply}"`); chime(); if (phase === 'class') autoView(PARTS[cur.part].key); } }); });
   }
   if (phase === 'prep' || (phase === 'class' && teacherNpc)) { // 보조 강사가 있으면 수업을 맡기고 다른 일을 볼 수 있다
-    if (phase === 'prep' && nextClass() < 0 && doorOpen) list.push({ x: 6, z: 9.9, ys: [0.8, 1.3, 1.8], pr: 0.7, stop: 1.7, icon: '🚪', text: '현관문 잠그고 퇴근하기', ok: () => doorOpen, fn: () => care.confirmAdvance(2,lockUp) });
-    dancers.forEach(g => { if (g.talk && !g.talk.meeting) list.push({ d: g, x: g.g.position.x, z: g.g.position.z, ys: [0.6, 1.1, 1.6], pr: 0.45, icon: '💬', urgent: true, text: `${g.talk.child.name} ${parentOf(g.talk.child)} 면담`, ok: () => !!g.talk && !g.talk.meeting, fn: () => startMeeting(g) }); });
-    visitors.forEach(d => { if (d.waiting&&(!d.trial||phase==='prep')) list.push({ d, x: d.g.position.x, z: d.g.position.z, ys: [0.5, 1.0, 1.4], pr: 0.4, icon: d.trial?'🩰':'💬', text: d.data.name+(d.trial?' 첫 발레 체험':' 상담하기'), ok: () => d.waiting, fn: () => consult(d) }); });
+    if (phase === 'prep' && nextClass() < 0 && doorOpen) list.push({ x: 6, z: 9.9, ys: [0.8, 1.3, 1.8], pr: 0.7, stop: 1.7, icon: '🚪', text: BL(885 /* 현관문 잠그고 퇴근하기 */), ok: () => doorOpen, fn: () => care.confirmAdvance(2,lockUp) });
+    dancers.forEach(g => { if (g.talk && !g.talk.meeting) list.push({ d: g, x: g.g.position.x, z: g.g.position.z, ys: [0.6, 1.1, 1.6], pr: 0.45, icon: '💬', urgent: true, text: BL(886 /* @0 @1 면담 */, (g.talk.child.name), (parentOf(g.talk.child))), ok: () => !!g.talk && !g.talk.meeting, fn: () => startMeeting(g) }); });
+    visitors.forEach(d => { if (d.waiting&&(!d.trial||phase==='prep')) list.push({ d, x: d.g.position.x, z: d.g.position.z, ys: [0.5, 1.0, 1.4], pr: 0.4, icon: d.trial?'🩰':'💬', text: d.data.name+(d.trial?BL(887 /* 첫 발레 체험 */):BL(888 /* 상담하기 */)), ok: () => d.waiting, fn: () => consult(d) }); });
     const n = nextClass();
     if (phase === 'prep' && n >= 0 && studentDancers().some(d => d.data.cls === n && d.st === 'ready'))
-      list.push({ x: 1.4, z: -6.2, ys: [0.6, 0.95], pr: 0.5, musicKey: CLASS_MUSIC[n].mat, icon: '🎵', text: `${CLASSES[n].name} 수업 시작하기`, fn: () => care.confirmAdvance(done.size>=2?2:1,startClass) });
-    list.push({ x: 8, z: -5.0, ys: [0.6, 1.15], pr: 0.6, icon: '🏢', text: '원장실 업무 보기', fn: openOffice });
+      list.push({ x: 1.4, z: -6.2, ys: [0.6, 0.95], pr: 0.5, musicKey: CLASS_MUSIC[n].mat, icon: '🎵', text: BL(889 /* @0 수업 시작하기 */, (CLASSES[n].name)), fn: () => care.confirmAdvance(done.size>=2?2:1,startClass) });
+    list.push({ x: 8, z: -5.0, ys: [0.6, 1.15], pr: 0.6, icon: '🏢', text: BL(890 /* 원장실 업무 보기 */), fn: openOffice });
   }
   return list;
 }
 function todoList() {
   if (uiOpen || phase === 'title') return [];
-  if (phase.startsWith('stage')) return stage && stage.cueOpen ? [{ direct: true, urgent: true, icon: '✨', text: '지금! 큐 사인 주기', fn: stageCue }] : [];
+  if (phase.startsWith('stage')) return stage && stage.cueOpen ? [{ direct: true, urgent: true, icon: '✨', text: BL(891 /* 지금! 큐 사인 주기 */), fn: stageCue }] : [];
   const list = interactList();
   if (phase === 'class' && cur.rev === undefined && !cur.roll) {
-    if (cur.ending===undefined && !cur.explained[cur.part]) list.push({ direct: true, icon: '📋', text: '순서 설명해주기', fn: explainOrder });
-    list.push({ direct: true, icon: '📸', text: '사진 찍기', fn: takePhoto });
+    if (cur.ending===undefined && !cur.explained[cur.part]) list.push({ direct: true, icon: '📋', text: BL(892 /* 순서 설명해주기 */), fn: explainOrder });
+    list.push({ direct: true, icon: '📸', text: BL(893 /* 사진 찍기 */), fn: takePhoto });
   }
   if (phase === 'prep') {
     const n = nextClass();
 
-    if (stats.classes === 0 && !flags.closed) { const c = weekClosed(); list.push({ direct: true, icon: '🛌', text: `오늘은 문 닫기 (이번 주 ${c}/2일)`, disabled: c >= 2, fn: closeToday }); }
-    if (n >= 0 && !list.some(i => i.icon === '🎵')) list.splice(visitors.filter(d => d.waiting).length, 0, { disabled: true, icon: '⏳', text: `${CLASSES[n].name} 등원·옷 갈아입는 중…` });
+    if (stats.classes === 0 && !flags.closed) { const c = weekClosed(); list.push({ direct: true, icon: '🛌', text: BL(894 /* 오늘은 문 닫기 (이번 주 @0/2일) */, (c)), disabled: c >= 2, fn: closeToday }); }
+    if (n >= 0 && !list.some(i => i.icon === '🎵')) list.splice(visitors.filter(d => d.waiting).length, 0, { disabled: true, icon: '⏳', text: BL(895 /* @0 등원·옷 갈아입는 중… */, (CLASSES[n].name)) });
   }
   return list;
 }
@@ -2875,15 +2882,15 @@ function tone(freq, dur, vol, type = 'triangle') {
   o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
 }
 const TRACKS = {
-  canon: { title: '파헬벨 — 캐논' },
-  gymnopedie: { title: '사티 — 짐노페디 1번' },
-  minuet: { title: '바흐 — 미뉴에트 G장조' },
-  danube: { title: '요한 슈트라우스 2세 — 아름답고 푸른 도나우' },
-  nachtmusik: { title: '모차르트 — 아이네 클라이네 나흐트무지크' },
-  sugarplum: { title: '차이콥스키 — 사탕 요정의 춤' },
-  turkish: { title: '모차르트 — 터키 행진곡' },
-  swanlake: { title: '차이콥스키 — 백조의 호수' },
-  lullaby: { title: '슈만 — 트로이메라이 (피아노)' },
+  canon: { title: BL(1127 /* 파헬벨 — 캐논 */) },
+  gymnopedie: { title: BL(1128 /* 사티 — 짐노페디 1번 */) },
+  minuet: { title: BL(1129 /* 바흐 — 미뉴에트 G장조 */) },
+  danube: { title: BL(1130 /* 요한 슈트라우스 2세 — 아름답고 푸른 도나우 */) },
+  nachtmusik: { title: BL(1131 /* 모차르트 — 아이네 클라이네 나흐트무지크 */) },
+  sugarplum: { title: BL(1132 /* 차이콥스키 — 사탕 요정의 춤 */) },
+  turkish: { title: BL(1133 /* 모차르트 — 터키 행진곡 */) },
+  swanlake: { title: BL(1134 /* 차이콥스키 — 백조의 호수 */) },
+  lullaby: { title: BL(1135 /* 슈만 — 트로이메라이 (피아노) */) },
 };
 // 한 수업에 세 곡만: 매트 · 바 · 센터마다 한 곡씩 (동작이 바뀌어도 곡은 그대로)
 const CLASS_MUSIC = [
@@ -2893,7 +2900,6 @@ const CLASS_MUSIC = [
   { mat: 'canon', barre: 'gymnopedie', center: 'swanlake' },   // D반(어른)
 ];
 // Reuse a single player so mobile browsers keep the gesture grant across tracks.
-const BLtext=ko=>ko;
 const music = {key:null, audio:new Audio(), gain:null, request:0, error:false};
 const musicPlayer=music.audio;
 musicPlayer.preload='auto';
@@ -3023,21 +3029,14 @@ function title() {
   const saved = loadSave();
   S = newState(); buildWest(0); buildMirror(); piano.visible = false; lobbyDecor.visible = false; studioFloor.material.color.set(0xd9c2a8);
   const btns = [];
-  if (saved && saved.day) btns.push({ label: `이어하기 (${saved.day}일차 · ${Math.round(saved.money)}만원)`, fn: () => begin(Object.assign(newState(), saved)) });
-  btns.push({ label: '새 게임 시작', fn: () => begin(newState()) });
-  showPanel(`<h1>🩰 발레학원 원장님</h1><div class="creator">Created by <strong>Celine Choi</strong></div><p>작은 발레학원의 원장이 되어 학원을 키워 보세요.</p>
-  <ul><li><b>상담</b>: 로비에 온 방문객을 상담해 학생으로 등록</li>
-  <li><b>4개 반</b>: A반(유아) · B반(어린이) · C반(청소년 전공) · D반(어른). 실력이 오르면 A→B→C로 <b>승급</b></li>
-  <li>출석 후 <b>첫 동작</b>을 누르면 학생들이 따라 해요. 자세를 모두 고쳐 준 뒤 <b>다음 동작</b>을 눌러 직접 수업을 진행하세요. 마지막 포즈를 정하고 사진도 찍어 보세요.</li>
-  <li>학생은 평상복으로 와서 <b>탈의실</b>에서 발레복으로 갈아입어요 (약 30초)</li>
-  <li><b>수업</b>은 매트 → 벽 스트레칭 → 바 → 센터 순서로 진행돼요. 위에 뜨는 동작 이름을 보고 <b>자세가 조금 다른 학생을 터치</b>하면 바로 교정돼요. 화면을 드래그해서 옆줄도 살펴보세요.</li>
-  <li><b>장난꾸러기</b>: 수업 중 장난치는 어린이·청소년은 말리고, 원장실 전화기로 보호자께 연락 · 발표회는 <b>안무를 직접 짜서</b> 무대에 올리고, 학원 밖 길고양이 <b>모카</b>도 쓰다듬어 보세요 · 학생마다 <b>수업 요일</b>(월·수·금 / 화·목·토 등)이 다르고, 일주일에 2일까지 <b>🛌 문 닫기</b>로 쉴 수 있어요 · <b>🎯 오늘의 미션</b>을 달성해 ⭐별을 모으고 <b>꾸미기 상점</b>에서 벽 색·발레복·장식을 바꿔요 · 평판 100이 되면 <b>학원 승격</b>, C반 실력자는 <b>발레단 오디션</b> · <b>원장실</b>: 컴퓨터(투자·광고) · 전화 · 책장 · 게시판(발표회) · 트로피 장식장(특훈) · 5일마다 <b>콩쿠르</b></li></ul>
-  <p>출퇴근길에는 방향키나 화면의 화살표로 걸어요. 화면을 끌어서 둘러보고 도착하면 <b>문을 눌러 들어가세요.</b> 집 화장실에서는 세수와 볼일 보기를 할 수 있어요.</p>
-  <p>로비에 꼬마 손님이 찾아오면 <b>첫 발레 체험</b>을 열어 주세요. 수업 중 속상한 아이는 말풍선을 눌러 이야기를 들어 줄 수 있어요.</p>
-  <p>🌿 몸이 아프면 왼쪽 위에서 <b>내 컨디션</b>을 확인하세요. 병원에서 진료를 받고 약국에서 받은 약 봉투를 열어 물과 함께 먹을 수 있어요. 보조 강사가 있다면 <b>강사에게 맡기기</b>로 집에서 쉬어도 돼요.</p>`, btns);
+  if (saved && saved.day) btns.push({ label: BL(903 /* 이어하기 (@0일차 · @1만원) */, (saved.day), (Math.round(saved.money))), fn: () => begin(Object.assign(newState(), saved)) });
+  btns.push({ label: BL(904 /* 새 게임 시작 */), fn: () => begin(newState()) });
+  showPanel(BL(905 /* 🩰 발레학원 원장님 Created by Celine  */), btns);
+  languageMenu($('panel').querySelector('.creator'));
+  $('panel').querySelector('p').after($('panel').querySelector('.btns'));
   const foot=document.createElement('div');
   foot.className='titleFoot';
-  foot.innerHTML='<button type="button">⚙ 설정</button><a href="CREDITS.txt" target="_blank" rel="noopener">음악 출처</a>';
+  foot.innerHTML=BL(906 /* ⚙ 설정 음악 출처 */);
   foot.firstElementChild.onclick=records.settings;
   $('panel').appendChild(foot);
 }
@@ -3046,8 +3045,8 @@ title(); frame();
 let buildSig = null, updatePending = false;
 function showUpdateBtn() {
   updatePending = true; if ($('updateBtn')) return;
-  const b = document.createElement('button'); b.id = 'updateBtn'; b.textContent = '🔄 새 버전 적용하기';
-  b.title = '누르면 화면을 새로 고쳐요. 오늘 하루는 아침부터 다시 시작됩니다. (그냥 두면 다음 날 아침에 자동으로 적용돼요)';
+  const b = document.createElement('button'); b.id = 'updateBtn'; b.textContent = BL(907 /* 🔄 새 버전 적용하기 */);
+  b.title = BL(908 /* 누르면 화면을 새로 고쳐요. 오늘 하루는 아침부터 다시 */);
   b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:6;background:#2f9e6b;color:#fff;font-weight:bold;padding:9px 14px;border-radius:18px;box-shadow:0 3px 10px rgba(0,0,0,.3)';
   b.onclick = () => location.reload(); document.body.appendChild(b);
 }

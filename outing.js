@@ -60,9 +60,9 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
     box(s,0,-.048,5.76,30,.07,2.6,0x71788c);
     for(let i=-8;i<=8;i++)box(s,i*1.6,.006,5.43,.85,.012,.078,0xffe3a6);
     for(const [id,name,x,color,accent] of [
-      ['origin','우리 집',-6,0xf1c6af,0xa8536c],
-      ['clinic','봄빛의원',0,0xdce9dd,teal],
-      ['pharmacy','새봄약국',6,0xffe2c5,0xb6584b]
+      ['origin',BL(988 /* 우리 집 */),-6,0xf1c6af,0xa8536c],
+      ['clinic',BL(1050 /* 봄빛의원 */),0,0xdce9dd,teal],
+      ['pharmacy',BL(1051 /* 새봄약국 */),6,0xffe2c5,0xb6584b]
     ]){
       const block=group(s,x,0,0);
       box(block,0,1.92,-1.28,5.72,3.84,2.45,color,.055);
@@ -72,7 +72,7 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
       box(frame,0,2.65,.035,2.86,.64,.126,cream,.038);
       const banner=sign(frame,name,0,2.65,.11,2.71,.536,'#fff6e5','#'+accent.toString(16).padStart(6,'0'));
       if(id==='origin'){
-        const school=sign(frame,'발레학원',0,2.65,.111,2.71,.536,'#fff6e5','#a8536c');
+        const school=sign(frame,BL(989 /* 발레학원 */),0,2.65,.111,2.71,.536,'#fff6e5','#a8536c');
         s.userData.origin={banner,school};
       }else{
         box(frame,0,3.327,.1,.446,.137,.09,accent);
@@ -141,7 +141,7 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
     box(s,0,3.91,2.8,11.4,.16,5.8,0xf7eee5);
     const back=door(s,'exit',0,teal);
     back.position.z=5.45;back.rotation.y=Math.PI;
-    sign(back,'출구',0,2.72,.07,1.35,.396);
+    sign(back,BL(1052 /* 출구 */),0,2.72,.07,1.35,.396);
     for(const sd of [-1,1]){
       box(s,sd*3,1.76,5.46,2.3,1.66,.08,accent);
       box(s,sd*3,1.76,5.39,2.16,1.49,.05,0xbde3ed);
@@ -150,7 +150,7 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
     }
     const mat=box(s,0,.024,4.12,2.36,.018,.72,accent);
     mat.userData.at='exit';
-    const exit=sign(s,'▼ 나가는 곳',0,.049,4.12,2,.455,'#397774');
+    const exit=sign(s,BL(1053 /* ▼ 나가는 곳 */),0,.049,4.12,2,.455,'#397774');
     exit.rotation.x=-Math.PI/2;exit.userData.at='exit';
     return s;
   }
@@ -159,7 +159,7 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
     box(desk,0,.49,1.02,2.67,.966,.63,col,.07);
     box(desk,0,.985,1.02,2.79,.088,.732,oak,.023);
     box(desk,0,.14,1.34,2.56,.065,.04,cream);
-    sign(desk,id==='desk'?'접수 · 안내':'처방전 제출',0,.57,1.352,1.77,.402,'#fffaf0','#396560');
+    sign(desk,id==='desk'?BL(1054 /* 접수 · 안내 */):BL(1055 /* 처방전 제출 */),0,.57,1.352,1.77,.402,'#fffaf0','#396560');
     box(desk,-.74,1.135,1,.1,.23,.07,ink);
     box(desk,-.74,1.376,1,.661,.422,.05,ink,.022);
     plant(desk,.964,1.04,.963,.473,true);
@@ -170,9 +170,9 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
   function buildRooms(){
     const s=interior('lobby',0xc2ddd6);
     counter(s,'desk',-2.95,0x78b7aa);
-    sign(s,'봄빛의원',-2.95,2.65,0,2.16,.52);
+    sign(s,BL(1050 /* 봄빛의원 */),-2.95,2.65,0,2.16,.52);
     door(s,'exam',3.01,0x59988e);
-    sign(s,'진료실  1',3.01,2.72,.08,1.81,.399);
+    sign(s,BL(1056 /* 진료실 1 */),3.01,2.72,.08,1.81,.399);
     const chair=group(s,.15,0,.58);chair.userData.at='seat';
     for(let i=-1;i<=1;i++){
       box(chair,i*.855,.614,0,.812,.803,.17,0xe5ad88,.073);
@@ -182,7 +182,7 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
     helper=person(390,0xda819c,0x635571,0x583638);
     s.add(helper.g);
     box(s,.14,2.532,-.014,2.5,.861,.096,ink,.055);
-    board=sign(s,'대기 안내',.14,2.565,.057,2.29,.508,'#465065');
+    board=sign(s,BL(1057 /* 대기 안내 */),.14,2.565,.057,2.29,.508,'#465065');
     const p=interior('shop',0xf2c3ab);
     for(const x of [-2.88,2.88]){
       box(p,x,1.435,-.013,2.31,2.87,.26,oak);
@@ -197,7 +197,7 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
       }
     }
     counter(p,'pickup',0,0x8ac6b8);
-    sign(p,'새봄약국',0,2.64,0,2.42,.584,'#ab544d');
+    sign(p,BL(1051 /* 새봄약국 */),0,2.64,0,2.42,.584,'#ab544d');
   }
 
   const spots={
@@ -206,9 +206,9 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
     shop:{pickup:[0,1.96],exit:[0,4.21]},
     examRoom:{doctor:[0,1.32],exit:[0,3.79]}
   };
-  const names={clinic:'병원 문 열기',pharmacy:'약국 문 열기',desk:'접수하기',seat:'대기석에 앉기',
-    exam:'진료실 문 열기',doctor:'진찰받기',pickup:'처방전 건네기',exit:'문 열고 나가기'};
-  const directions={clinic:'병원',pharmacy:'약국',desk:'접수대',seat:'대기석',exam:'진료실',doctor:'의사 선생님',pickup:'약사',exit:'출구'};
+  const names={clinic:BL(1058 /* 병원 문 열기 */),pharmacy:BL(1059 /* 약국 문 열기 */),desk:BL(1060 /* 접수하기 */),seat:BL(1061 /* 대기석에 앉기 */),
+    exam:BL(1062 /* 진료실 문 열기 */),doctor:BL(1063 /* 진찰받기 */),pickup:BL(1064 /* 처방전 건네기 */),exit:BL(1065 /* 문 열고 나가기 */)};
+  const directions={clinic:BL(1066 /* 병원 */),pharmacy:BL(1067 /* 약국 */),desk:BL(1068 /* 접수대 */),seat:BL(1069 /* 대기석 */),exam:BL(1070 /* 진료실 */),doctor:BL(1071 /* 의사 선생님 */),pickup:BL(1072 /* 약사 */),exit:BL(1052 /* 출구 */)};
   const release=()=>{for(const k in keys)keys[k]=false;};
   const pos=new THREE.Vector3();
   let yaw,pitch,bob,examTime,exam,lookTarget,symptomTime;
@@ -218,16 +218,16 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
       buildStreet();buildRooms();exam=prepareExam();scenes.examRoom=exam.scene;
       const frame=door(exam.scene,'exit',0,teal);
       frame.position.z=4.39;frame.rotation.y=Math.PI;
-      sign(frame,'대기실',0,2.75,.08,1.71,.39);
+      sign(frame,BL(1073 /* 대기실 */),0,2.75,.08,1.71,.39);
     }
     trip=options;symptomTime=1.2;gestures.clear();
     const outdoor=scenes.street;
-    const school=trip.origin==='발레학원';
+    const school=trip.origin===BL(989 /* 발레학원 */);
     outdoor.userData.origin.school.visible=school;
     outdoor.userData.origin.banner.visible=!school;
     outdoor.background=trip.night?outdoor.userData.sky:new THREE.Color(0xc2e5f8);
     outdoor.children.find(o=>o.isHemisphereLight).intensity=trip.night?.44:.77;
-    names.origin=trip.origin+' 문 열기';
+    names.origin=trip.origin+BL(1074 /* 문 열기 */);
     stage=trip.hasPaper?'paper':'start';
     helper.g.visible=true;helper.g.position.set(-.73,0,.895);helper.g.rotation.set(0,0,0);
     helper.faceY=0;helper.pose='stand';helper.striding=false;
@@ -265,19 +265,19 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
   function showGuide(){
     const dest=desired(),during=examTime>0;
     let guide={
-      start:place==='street'?'봄빛의원 문을 눌러 들어가세요':'접수대에서 이름을 알려 주세요',
-      waiting:place==='street'?'병원 안에서 기다려 주세요':wait>2.8?'앞에 한 분 계세요. 대기석에 앉으세요.':'곧 이름을 불러 드릴게요.',
-      called:(trip.name?trip.name+' 님':'원장님')+', 1번 진료실로 들어오세요!',
-      paper:place==='shop'?'약사에게 처방전을 건네세요':place==='lobby'?'출구로 나가서 옆 약국으로 가세요':'처방전을 들고 새봄약국으로 가세요',
-      filled:place==='shop'?'약을 받았어요. 출구로 나가세요':trip.origin+' 문을 눌러 돌아가세요'
+      start:place==='street'?BL(1075 /* 봄빛의원 문을 눌러 들어가세요 */):BL(1076 /* 접수대에서 이름을 알려 주세요 */),
+      waiting:place==='street'?BL(1077 /* 병원 안에서 기다려 주세요 */):wait>2.8?BL(1078 /* 앞에 한 분 계세요. 대기석에 앉으세요. */):BL(1079 /* 곧 이름을 불러 드릴게요. */),
+      called:(trip.name?trip.name+BL(730 /* 님 */):BL(742 /* 원장님 */))+BL(1080 /* , 1번 진료실로 들어오세요! */),
+      paper:place==='shop'?BL(1081 /* 약사에게 처방전을 건네세요 */):place==='lobby'?BL(1082 /* 출구로 나가서 옆 약국으로 가세요 */):BL(1083 /* 처방전을 들고 새봄약국으로 가세요 */),
+      filled:place==='shop'?BL(1084 /* 약을 받았어요. 출구로 나가세요 */):trip.origin+BL(1085 /* 문을 눌러 돌아가세요 */)
     }[stage];
-    if(place==='examRoom')guide=!during?'의사 선생님 앞으로 걸어가세요':
-      examTime<.85?'원장님　“'+trip.symptom+'.”':examTime<2.36?'의사　“숨을 편하게 쉬세요. 잠깐 소리 들어볼게요.”':
-      examTime<3.87?'의사　“이마에 시원한 수건 잠깐 올릴게요.”':'의사　“다 됐어요. '+trip.days+'일치 처방전 여기 있어요.”';
+    if(place==='examRoom')guide=!during?BL(1086 /* 의사 선생님 앞으로 걸어가세요 */):
+      examTime<.85?BL(1087 /* 원장님 “ */)+trip.symptom+'.”':examTime<2.36?BL(1088 /* 의사 “숨을 편하게 쉬세요. 잠깐 소리 들어볼게요.” */):
+      examTime<3.87?BL(1089 /* 의사 “이마에 시원한 수건 잠깐 올릴게요.” */):BL(1090 /* 의사 “다 됐어요. */)+trip.days+BL(1091 /* 일치 처방전 여기 있어요.” */);
     const set=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str;};
-    set('tripPlace',({lobby:'봄빛의원',shop:'새봄약국',examRoom:'봄빛의원 · 1번 진료실',street:'꽃길 거리'})[place]);
+    set('tripPlace',({lobby:BL(1050 /* 봄빛의원 */),shop:BL(1051 /* 새봄약국 */),examRoom:BL(1092 /* 봄빛의원 · 1번 진료실 */),street:BL(1093 /* 꽃길 거리 */)})[place]);
     set('tripGoal',noticeTime>0?notice:guide);
-    const display=stage==='called'?trip.name+' 님  ▶  1번':stage==='waiting'?(wait>2.8?'대기  1명':'호출 준비 중'):'대기 안내';
+    const display=stage==='called'?trip.name+BL(1094 /* 님 ▶ 1번 */):stage==='waiting'?(wait>2.8?BL(1095 /* 대기 1명 */):BL(1096 /* 호출 준비 중 */)):BL(1057 /* 대기 안내 */);
     if(board.userData.text!==display){
       const tex=board.material.map,canvas=tex.image,g=canvas.getContext('2d');
       board.userData.text=display;
@@ -288,47 +288,47 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
     }
     const sitting=stage==='waiting'&&!standing;
     const action=$('tripAction');
-    set('tripAction',during?'처방전 받기':sitting?'호출 대기 중':near(dest)?names[dest]:'◎ '+(directions[dest]||trip.origin)+' 방향 보기');
+    set('tripAction',during?BL(1097 /* 처방전 받기 */):sitting?BL(1098 /* 호출 대기 중 */):near(dest)?names[dest]:'◎ '+(directions[dest]||trip.origin)+BL(1099 /* 방향 보기 */));
     action.hidden=during&&examTime<3.87;
     action.disabled=sitting;
-    set('tripHome',place==='street'?(near('origin')?names.origin:trip.origin+' 방향 보기'):(near('exit')?'나가기':'출구 방향 보기'));
+    set('tripHome',place==='street'?(near('origin')?names.origin:trip.origin+BL(1099 /* 방향 보기 */)):(near('exit')?BL(1100 /* 나가기 */):BL(1101 /* 출구 방향 보기 */)));
     $('tripHome').hidden=dest==='exit'||dest==='origin';
     $('tripGuide').classList.toggle('called',stage==='called'&&place==='lobby');
     $('queueTime').hidden=stage!=='waiting';
     $('queueTime').value=5-wait;
   }
   function register(){
-    if(stage!=='start')return notify('이미 접수했어요.');
+    if(stage!=='start')return notify(BL(1102 /* 이미 접수했어요. */));
     const submit=()=>{
       const input=$('patientName');
       if(!input)return;
       const name=input.value.trim().replace(/[<>]/g,'').trim();
-      if(!name){input.focus();$('nameNote').textContent='불리고 싶은 이름을 적어 주세요.';return;}
+      if(!name){input.focus();$('nameNote').textContent=BL(1103 /* 불리고 싶은 이름을 적어 주세요. */);return;}
       trip.name=name;trip.register(name);trip.close();trip.sound();
       stage='waiting';wait=5;noticeTime=0;
     };
-    trip.show('<h2>봄빛의원 · '+(trip.again?'재진 접수':'방문 접수')+'</h2><p>안녕하세요. 접수하실 이름을 알려 주시겠어요?</p><label for="patientName">원장님 이름</label><input id="patientName" maxlength="12" autocomplete="off" placeholder="게임에서 쓸 이름"><small id="nameNote">다음에 오실 때도 이 이름으로 불러 드려요.</small>',[
-      {label:'접수하기',fn:submit},{label:'나중에 접수하기',sub:true,fn:trip.close}
+    trip.show(BL(1104 /* 봄빛의원 · */)+(trip.again?BL(1105 /* 재진 접수 */):BL(1106 /* 방문 접수 */))+BL(1107 /* 안녕하세요. 접수하실 이름을 알려 주시겠어요? 원장님  */),[
+      {label:BL(1060 /* 접수하기 */),fn:submit},{label:BL(1108 /* 나중에 접수하기 */),sub:true,fn:trip.close}
     ]);
     const input=$('patientName');input.value=trip.name;input.focus();
     input.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();submit();}};
   }
   function pickup(){
-    if(stage!=='paper')return notify('먼저 병원에서 처방전을 받아 오세요.');
-    trip.show('<h2>새봄약국</h2><p><b>약사</b>　처방전 확인했어요. '+trip.days+'일치 약을 시간별로 나누어 담아 드렸어요.</p><div class="packs">'+
-      trip.doses.map((name,i)=>'<div><b>'+['아침','점심','저녁'][i]+'</b><div>'+name+'</div></div>').join('')+'</div><p>오늘 '+trip.now+'부터 시작해요.</p>',[
-      {label:'약 봉투 받기',fn:()=>{
+    if(stage!=='paper')return notify(BL(1109 /* 먼저 병원에서 처방전을 받아 오세요. */));
+    trip.show(BL(1110 /* 새봄약국 약사 처방전 확인했어요. */)+trip.days+BL(1111 /* 일치 약을 시간별로 나누어 담아 드렸어요. */)+
+      trip.doses.map((name,i)=>'<div><b>'+[BL(936 /* 아침 */),BL(937 /* 점심 */),BL(938 /* 저녁 */)][i]+'</b><div>'+name+'</div></div>').join('')+BL(1112 /* 오늘 */)+trip.now+BL(1113 /* 부터 시작해요. */),[
+      {label:BL(1114 /* 약 봉투 받기 */),fn:()=>{
         if(stage!=='paper')return;
         trip.dispense();stage='filled';trip.sound();trip.close();lookTarget=Math.PI;
       }},
-      {label:'잠시 후에 받을게요',sub:true,fn:trip.close}
+      {label:BL(1115 /* 잠시 후에 받을게요 */),sub:true,fn:trip.close}
     ]);
   }
   function act(id){
     route=lookTarget=null;release();
     if(id==='origin')return dissolve(end,id);
     if(id==='clinic'){
-      if(stage==='paper'||stage==='filled')return notify('오늘 진료는 끝났어요.');
+      if(stage==='paper'||stage==='filled')return notify(BL(1116 /* 오늘 진료는 끝났어요. */));
       return dissolve(()=>enter('lobby',0,3.88,.34),id);
     }
     if(id==='exit'){
@@ -337,16 +337,16 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
       return dissolve(()=>enter('street',x,2.4,stage==='paper'?-Math.PI/2:Math.PI/2),id);
     }
     if(id==='pharmacy'){
-      if(stage!=='paper')return notify(stage==='filled'?'이미 약을 받았어요.':'먼저 병원에서 처방전을 받아 오세요.');
+      if(stage!=='paper')return notify(stage==='filled'?BL(1117 /* 이미 약을 받았어요. */):BL(1109 /* 먼저 병원에서 처방전을 받아 오세요. */));
       return dissolve(()=>enter('shop',0,3.22),id);
     }
     if(id==='desk')return register();
     if(id==='seat'){
-      if(stage!=='waiting')return notify(stage==='start'?'먼저 접수해 주세요.':'이제 자리에서 일어나세요.');
+      if(stage!=='waiting')return notify(stage==='start'?BL(1118 /* 먼저 접수해 주세요. */):BL(1119 /* 이제 자리에서 일어나세요. */));
       standing=false;pos.set(.17,0,.96);yaw=-1.48;pitch=.03;return;
     }
     if(id==='exam'){
-      if(stage!=='called')return notify(stage==='start'?'먼저 접수해 주세요.':'이름이 불릴 때까지 기다려 주세요.');
+      if(stage!=='called')return notify(stage==='start'?BL(1118 /* 먼저 접수해 주세요. */):BL(1120 /* 이름이 불릴 때까지 기다려 주세요. */));
       return dissolve(()=>enter('examRoom',0,3.55),id);
     }
     if(id==='doctor'){
@@ -372,7 +372,7 @@ function createOuting({renderer,keys,animate,makeDoctor,paused,prepareExam,gestu
     stand();route=null;
     const [x,z]=spots[place][id];
     lookTarget=Math.atan2(pos.x-x,pos.z-z);
-    notify('앞으로 걸어가서 '+names[id]);
+    notify(BL(1121 /* 앞으로 걸어가서 */)+names[id]);
   }
   function interact(){
     if(!trip||paused()||curtain)return;

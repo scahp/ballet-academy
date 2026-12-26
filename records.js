@@ -73,57 +73,58 @@ function createRecords({key,load,show,title,writeFile,localGame,ages,days,parts,
     document.body.appendChild(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
-  const summary=s=>s?s.day+'일차 · 학생 '+s.students.length+'명 · '+Math.round(s.money)+'만원':'저장 기록 없음';
-  const back={label:'돌아가기',sub:true,fn:()=>manage()};
+  const summary=s=>s?s.day+BL(909 /* 일차 · 학생 */)+s.students.length+BL(910 /* 명 · */)+Math.round(s.money)+BL(871 /* 만원 */):BL(911 /* 저장 기록 없음 */);
+  const back={label:BL(592 /* 돌아가기 */),sub:true,fn:()=>manage()};
   let screen=0;
   function settings(){
     screen++;
-    show('<h2>설정</h2>',[
-      {label:'저장 기록 관리',fn:()=>manage()},
-      {label:'시작 화면으로',sub:true,fn:title}
+    show(BL(912 /* 설정 */),[
+      {label:BL(913 /* 저장 기록 관리 */),fn:()=>manage()},
+      {label:BL(914 /* 시작 화면으로 */),sub:true,fn:title}
     ]);
+    languageMenu(document.querySelector('#panel h2'));
   }
   function manage(message=''){
     const token=++screen,saved=load(),old=backup();
     const items=[];
-    if(saved)items.push({label:'파일로 내보내기',small:'원장님 이름과 일기가 포함된 JSON 파일',fn:()=>download(saved)});
-    items.push({label:'파일에서 불러오기',fn:()=>document.getElementById('recordFile').click()});
-    if(old)items.push({label:'이전 기록 복구',small:summary(old),sub:true,fn:()=>preview(old)});
-    items.push({label:'설정으로',sub:true,fn:settings});
-    show('<h2>저장 기록 관리</h2><p><b>'+summary(saved)+'</b></p>'+
-      '<p>마지막 자동 저장 기록을 다른 기기의 발레학원 게임으로 옮길 수 있어요. 진행 중이던 수업 동작과 위치는 이어지지 않아요.</p>'+
+    if(saved)items.push({label:BL(915 /* 파일로 내보내기 */),small:BL(916 /* 원장님 이름과 일기가 포함된 JSON 파일 */),fn:()=>download(saved)});
+    items.push({label:BL(917 /* 파일에서 불러오기 */),fn:()=>document.getElementById('recordFile').click()});
+    if(old)items.push({label:BL(918 /* 이전 기록 복구 */),small:summary(old),sub:true,fn:()=>preview(old)});
+    items.push({label:BL(919 /* 설정으로 */),sub:true,fn:settings});
+    show(BL(920 /* 저장 기록 관리 */)+summary(saved)+'</b></p>'+
+      BL(921 /* 마지막 자동 저장 기록을 다른 기기의 발레학원 게임으로 */)+
       (message?'<p role="alert" class="recordError">'+message+'</p>':'')+
       '<input id="recordFile" type="file" accept=".json,application/json" hidden>',items);
     document.getElementById('recordFile').onchange=async e=>{
       const file=e.target.files[0];if(!file)return;
-      if(file.size>5000000)return manage('5MB 이하의 저장 파일을 선택해 주세요.');
+      if(file.size>5000000)return manage(BL(922 /* 5MB 이하의 저장 파일을 선택해 주세요. */));
       try{
         const s=parse(await file.text());
         if(screen===token)preview(s);
       }catch{
-        if(screen===token)manage('이 버전에서 읽을 수 없는 파일이에요. 기존 기록은 그대로예요.');
+        if(screen===token)manage(BL(923 /* 이 버전에서 읽을 수 없는 파일이에요. 기존 기록은 그 */));
       }
     };
   }
   function preview(state){
     screen++;
     const current=load(),before=JSON.stringify(current);
-    const notice=current?'현재 기록은 이 브라우저에 한 번만 백업해요. 이전 백업이 있다면 교체돼요.':'';
-    show('<h2>저장 기록 확인</h2><p>현재 기록<br>'+summary(current)+'</p><p>불러올 기록<br><b>'+summary(state)+'</b></p>'+
-      '<p>'+notice+(localGame?' PC 게임 폴더의 save.json도 바뀌어요.':'')+'</p>',[
-      {label:current?'현재 기록 교체하기':'이 기록 불러오기',fn:async()=>{
+    const notice=current?BL(924 /* 현재 기록은 이 브라우저에 한 번만 백업해요. 이전 백 */):'';
+    show(BL(925 /* 저장 기록 확인 현재 기록 */)+summary(current)+BL(926 /* 불러올 기록 */)+summary(state)+'</b></p>'+
+      '<p>'+notice+(localGame?BL(927 /* PC 게임 폴더의 save.json도 바뀌어요. */):'')+'</p>',[
+      {label:current?BL(928 /* 현재 기록 교체하기 */):BL(929 /* 이 기록 불러오기 */),fn:async()=>{
         const text=JSON.stringify(state);
         try{
-          if(before!==JSON.stringify(load()))return manage('기록이 바뀌었어요. 다시 확인해 주세요.');
+          if(before!==JSON.stringify(load()))return manage(BL(930 /* 기록이 바뀌었어요. 다시 확인해 주세요. */));
           if(current)localStorage.setItem(previousKey,before);
           localStorage.setItem(key,text);
-        }catch{return manage('저장 공간을 확인해 주세요. 현재 기록은 교체하지 않았어요.');}
-        show('<p>기록을 저장하고 있어요…</p>',[]);
+        }catch{return manage(BL(931 /* 저장 공간을 확인해 주세요. 현재 기록은 교체하지 않았 */));}
+        show(BL(932 /* 기록을 저장하고 있어요… */),[]);
         const ok=!localGame||await writeFile(text);
-        show('<h2>불러오기 완료</h2><p>'+summary(state)+'</p><p>'+(ok?'시작 화면에서 이어하기를 눌러 주세요.':'브라우저에만 저장했어요. PC 파일 저장 상태를 확인해 주세요.')+'</p>',[
-          {label:'시작 화면으로',fn:title}
+        show(BL(933 /* 불러오기 완료 */)+summary(state)+'</p><p>'+(ok?BL(934 /* 시작 화면에서 이어하기를 눌러 주세요. */):BL(935 /* 브라우저에만 저장했어요. PC 파일 저장 상태를 확인해 */))+'</p>',[
+          {label:BL(914 /* 시작 화면으로 */),fn:title}
         ]);
-      }},{...back,label:'취소'}
+      }},{...back,label:BL(601 /* 취소 */)}
     ]);
   }
   return {settings};

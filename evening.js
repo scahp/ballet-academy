@@ -197,7 +197,7 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
     box(h,0,2.64,.09,2.98,.62,.19,0x61435e,.07);
     const label=texture(768,160,(g,W,H)=>{
       g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe6bc';g.font='bold 81px Malgun Gothic, sans-serif';
-      g.fillText(isHome?'✦  우리 집  ✦':'발레학원',W/2,H/2);
+      g.fillText(isHome?BL(1022 /* ✦ 우리 집 ✦ */):BL(989 /* 발레학원 */),W/2,H/2);
     });
     print(h,0,2.65,.194,2.8,.56,label);
     if(isHome) lanterns.push(bulb(h,0,2,.87,.62,4));
@@ -276,7 +276,7 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
     return true;
   }
   for(const [name,title,left,right,color] of [
-    ['kitchen','주방',-5.8,-2.3,0xbad1c4],['bath','화장실',-2.3,.25,0xaccbd7],['bedroom','침실',.25,5.8,0xe4b1b8]
+    ['kitchen',BL(1014 /* 주방 */),-5.8,-2.3,0xbad1c4],['bath',BL(1023 /* 화장실 */),-2.3,.25,0xaccbd7],['bedroom',BL(1024 /* 침실 */),.25,5.8,0xe4b1b8]
   ]){
     const x=centers[name], z=.8, half=.76;
     wall((left+x-half)/2,z,x-half-left,.16);
@@ -302,7 +302,7 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
   box(front,-.7,1.13,0,1.4,2.26,.055,0x967566);
   for(const y of [.55,1.61])box(front,-.7,y,-.037,1.18,.86,.044,0xae8973);
   ball(front,-1.21,1.04,-.114,.058,.058,.058,gold);
-  sign(2.5,2.6,4.35,'현관',true);
+  sign(2.5,2.6,4.35,BL(1025 /* 현관 */),true);
   box(room,2.5,.012,3.76,1.73,.024,.87,0xab9484,.01);
   for(const [x,z] of [[-4.05,-1.5],[-1.025,-1.5],[2.8,-1.35],[-2,2.65],[3,2.65]]){
     tube(room,x,3.14,z,.32,.32,.084,white);
@@ -498,8 +498,8 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
   box(laptop,0,.319,-.196,.854,.582,.047,0x544c63,.024);
   const desktop=texture(512,320,(g,w,h)=>{
     g.fillStyle='#334e6d';g.fillRect(0,0,w,h);
-    g.fillStyle='#f7d1d9';g.font='bold 40px Malgun Gothic';g.fillText('발레 수업 노트',53,84);
-    g.font='32px Malgun Gothic';g.fillStyle='#fff8ef';g.fillText('01    수업 순서',56,173);g.fillText('02    나의 일기',56,244);
+    g.fillStyle='#f7d1d9';g.font='bold 40px Malgun Gothic';g.fillText(BL(1026 /* 발레 수업 노트 */),53,84);
+    g.font='32px Malgun Gothic';g.fillStyle='#fff8ef';g.fillText(BL(1027 /* 01 수업 순서 */),56,173);g.fillText(BL(1028 /* 02 나의 일기 */),56,244);
   });
   print(laptop,0,.316,-.167,.778,.494,desktop);
   for(let i=0;i<4;i++)box(laptop,0,.027,-.102+i*.065,.755,.011,.042,0x484451);
@@ -545,7 +545,7 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
     action.hidden=!k||!!route.length;
     if(!k)return;
     const done=home.done(k);
-    const caption=k==='lounge'?'소파에서 쉬기':k==='desk'?'컴퓨터 열기':k==='bed'?(day?'침대에서 쉬기':'잠들기'):k==='eat'?(done?'✓ 식사 완료':['아침 먹기','점심 먹기','저녁 먹기'][home.slot()]):(done?'✓ 세수 완료':'세수하기');
+    const caption=k==='lounge'?BL(1029 /* 소파에서 쉬기 */):k==='desk'?BL(1030 /* 컴퓨터 열기 */):k==='bed'?(day?BL(1031 /* 침대에서 쉬기 */):BL(1032 /* 잠들기 */)):k==='eat'?(done?BL(1033 /* ✓ 식사 완료 */):[BL(1034 /* 아침 먹기 */),BL(1035 /* 점심 먹기 */),BL(1036 /* 저녁 먹기 */)][home.slot()]):(done?BL(1037 /* ✓ 세수 완료 */):BL(1038 /* 세수하기 */));
     if(action.textContent!==caption)action.textContent=caption;
     action.disabled=!!done;
     action.onclick=()=>navigate(k);
@@ -594,11 +594,11 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
     restroom.hidden=true;actions.hidden=mode!=='home';
     document.getElementById('goHall').hidden=!day||home.covered();
     const nap=document.getElementById('napBtn');
-    nap.hidden=!home.covered();nap.textContent=day?(home.slot()?'저녁까지 쉬기':'점심까지 쉬기'):'침대에서 잠들기';
+    nap.hidden=!home.covered();nap.textContent=day?(home.slot()?BL(1039 /* 저녁까지 쉬기 */):BL(1040 /* 점심까지 쉬기 */)):BL(1041 /* 침대에서 잠들기 */);
     action.hidden=true; lids.style.opacity='0';
     document.body.classList.toggle('indoors',mode==='home');
     document.body.classList.toggle('sleeping',['sleep','finished','wake','nap'].includes(mode));
-    document.getElementById('help').textContent=mode==='home'?'문을 눌러 열고 닫기  ·  바닥을 눌러 걷기':'▲▼ 걷기  ·  ◀▶ 돌기  ·  화면을 끌어 둘러보기';
+    document.getElementById('help').textContent=mode==='home'?BL(1042 /* 문을 눌러 열고 닫기 · 바닥을 눌러 걷기 */):BL(1043 /* ▲▼ 걷기 · ◀▶ 돌기 · 화면을 끌어 둘러보기 */);
   }
   function lighting(isDay){
     day=isDay;doing='';food.position.set(0,0,0);food.scale.setScalar(1);plate.visible=true;food.visible=!home.done('eat');
@@ -624,7 +624,7 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
     homeDoor.rotation.y=academyDoor.rotation.y=0;
     const from=returning?-4.35:4.35;
     position.set(from,0,1.91);yaw=Math.sign(from)*Math.PI/2;pitch=-.115;stride=0;
-    action.textContent=returning?'현관문 열고 집에 들어가기':'문 열고 학원에 들어가기';
+    action.textContent=returning?BL(1044 /* 현관문 열고 집에 들어가기 */):BL(1045 /* 문 열고 학원에 들어가기 */);
     action.disabled=false;action.onclick=openStreetDoor;
     if(!returning)onCommute();
   }
@@ -632,7 +632,7 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
   function openStreetDoor(){
     if(mode!=='street'||doorTime)return;
     if(!nearStreetDoor()){
-      document.getElementById('help').textContent='조금 더 가까이 걸어가서 문을 눌러 주세요';
+      document.getElementById('help').textContent=BL(1046 /* 조금 더 가까이 걸어가서 문을 눌러 주세요 */);
       return;
     }
     route=[];release();doorTime=.001;action.hidden=true;
@@ -672,7 +672,7 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
     stride=lerp(stride,Math.hypot(position.x-ox,position.z-oz)>.001?1:0,1-Math.exp(-dt*9));
     action.hidden=!nearStreetDoor();
     const help=document.getElementById('help');
-    if(turn||f||route.length||!action.hidden)help.textContent=action.hidden?'▲▼ 걷기  ·  ◀▶ 돌기  ·  가까이 가서 문 누르기':'문을 눌러 들어가세요';
+    if(turn||f||route.length||!action.hidden)help.textContent=action.hidden?BL(1047 /* ▲▼ 걷기 · ◀▶ 돌기 · 가까이 가서 문 누르기 */):BL(1048 /* 문을 눌러 들어가세요 */);
   }
   // 방끼리는 복도를 통해서만 이동한다. 직선 경로에 가구가 있으면 문과 통로를 경유한다.
   const points=Object.values(centers).flatMap(x=>[[x,1.61],[x,.03],[x,-1.24],[x,-2.01]]);
@@ -882,7 +882,7 @@ function createEvening({ renderer, director, gestures, makeDoctor, animate, keys
     }
     const sign=texture(640,140,(g,w,h)=>{
       g.fillStyle='#387a75';g.fillRect(0,0,w,h);
-      g.fillStyle='white';g.font='bold 73px Malgun Gothic';g.textAlign='center';g.fillText('✚   봄빛의원',320,96);
+      g.fillStyle='white';g.font='bold 73px Malgun Gothic';g.textAlign='center';g.fillText(BL(1049 /* ✚ 봄빛의원 */),320,96);
     });
     print(clinic,0,2.41,-1.61,1.84,.396,sign);
     box(clinic,0,1.8,4.52,10,3.6,.16,white);
