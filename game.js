@@ -1049,7 +1049,7 @@ canvas.addEventListener('pointerdown', e => {
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,home:true};
     canvas.setPointerCapture(e.pointerId);return;
   }
-  if (uiOpen || phase !== 'class') return;
+  if (uiOpen || !['prep','class'].includes(phase)) return;
   if(!e.isPrimary)return;
   canvas.setPointerCapture(e.pointerId);
   drag = { id:e.pointerId, x:e.clientX, y:e.clientY, yaw:player.yaw, pitch:player.pitch };
@@ -1062,12 +1062,12 @@ canvas.addEventListener('pointermove', e => {
     if(drag.trip)evening.outing().lookAround(dx,dy);else evening.lookAround(dx,dy);
     drag.x=e.clientX;drag.y=e.clientY;return;
   }
-  if(uiOpen||phase!=='class')return;
+  if(uiOpen||!['prep','class'].includes(phase))return;
   if (!drag || drag.id !== e.pointerId) return;
   const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
   if (!dragged && Math.hypot(dx,dy) < 7) return;
   dragged = true; player.dest = null; player.queue = [];
-  const speed = 1.65 / innerHeight;
+  const speed = 1.65 / Math.min(innerHeight,innerWidth*1.25);
   player.yaw = drag.yaw + dx * speed; player.pitch = clamp(drag.pitch + dy * speed, -1.28, .65);
 });
 function releaseFinger(e) {
@@ -1097,8 +1097,18 @@ canvas.addEventListener('click', e => {
     return;
   }
   if (petCat(e.clientX, e.clientY)) return;
-  { const it = pickAt(e.clientX, e.clientY); if (it && it.icon === '🚪') return goItem(it); }
-  if (!d) return;
+  if (!d&&['prep','class'].includes(phase)){
+    const it=pickAt(e.clientX,e.clientY);
+    if(it&&!it.d)return goItem(it);
+    const p=ray.ray.intersectPlane(academyGround,new THREE.Vector3());
+    if(!p||p.x<Wx||p.x>10||p.z< -7||p.z>(p.x<2?7:10))return;
+    const wall=ray.intersectObjects(pickMeshes.filter(o=>o.visible),false)[0];
+    if(wall&&wall.point.y>.14&&wall.distance<camera.position.distanceTo(p)-.2)return;
+    const path=routeTo(roomAt(p.x,p.z));
+    startRoute([...path,{x:p.x,z:p.z,tapped:true}]);
+    tapSpot.position.set(p.x,.063,p.z);tapSpot.visible=true;return;
+  }
+  if(!d)return;
   const who = d.kind === 'guardian' ? 'guardian' : d.kind === 'teacher' ? 'teacher' : (d.data && d.data.age) || 'kid';
   const child = who === 'tot' || who === 'kid' || who === 'teen', first = !d.greeted; d.greeted = true;
   if (first) toast(child ? '원장님: "안녕~ 👋"' : '원장님: "안녕하세요 🙂"'); // 아이에게는 "안녕", 어른에게는 "안녕하세요"
@@ -1388,17 +1398,22 @@ function goRoom(name) {
 }
 function goItem(it) {
   if (uiOpen || phase === 'title' || it.disabled) return;
+  if (it.musicKey) playMusic(it.musicKey); // Start within the tap, before the walk to the studio.
   if (it.direct) return it.fn();
   const q = routeTo(roomAt(it.x, it.z)); q.push({ x: it.x, z: it.z, it }); startRoute(q);
 }
 const busyWithItem = () => !!(player.dest && (player.dest.it || player.queue.some(q => q.it)));
+const academyGround=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const tapSpot=new THREE.Mesh(new THREE.RingGeometry(.15,.2,36),new THREE.MeshBasicMaterial({color:0xff5796,side:THREE.DoubleSide,transparent:true,opacity:.9,depthWrite:false}));
+tapSpot.rotation.x=-Math.PI/2;tapSpot.visible=false;scene.add(tapSpot);
 document.querySelectorAll('#nav button').forEach(b => { b.onclick = () => b.dataset.room ? goRoom(b.dataset.room) : openMissions(); });
 document.querySelectorAll('#pad button').forEach(b => {
-  const on = v => e => { e.preventDefault(); keys[b.dataset.key] = v; };
+  const on = v => e => { e.preventDefault();if(v)b.setPointerCapture(e.pointerId);keys[b.dataset.key] = v; };
   b.addEventListener('pointerdown', on(true));
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, on(false));
+  for (const ev of ['pointerup', 'lostpointercapture', 'pointercancel']) b.addEventListener(ev, on(false));
 });
 function movePlayer(dt) {
+  if (phase === "prep" && music.key && !player.dest?.it?.musicKey && !player.queue.some(q=>q.it?.musicKey)) stopMusic();
   if (uiOpen || phase.startsWith('stage')) return;
   const turn = (keys.ArrowLeft || keys.KeyA ? 1 : 0) - (keys.ArrowRight || keys.KeyD ? 1 : 0);
   const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
@@ -1422,8 +1437,10 @@ function movePlayer(dt) {
   if (dist <= stop) return arrive();
   const step = Math.min(4.6 * dt, dist - stop + 0.01), ox = player.x, oz = player.z;
   player.x += dx / dist * step; player.z += dz / dist * step; collide();
-  let a = Math.atan2(-dx, -dz) - player.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
-  player.yaw += a * Math.min(1, dt * 4); player.pitch += ((d.it ? -0.12 : -0.08) - player.pitch) * Math.min(1, dt * 2);
+  if(!d.tapped){
+    let a = Math.atan2(-dx, -dz) - player.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+    player.yaw += a * Math.min(1, dt * 4); player.pitch += ((d.it ? -0.12 : -0.08) - player.pitch) * Math.min(1, dt * 2);
+  }
   if (Math.hypot(player.x - ox, player.z - oz) < step * 0.3) {
     player.stuck += dt;
     if (player.stuck > 0.4) { if (d.it && dist < 3.2) arrive(); else { player.dest = null; player.queue = []; } }
@@ -2797,7 +2814,7 @@ function interactList() {
     visitors.forEach(d => { if (d.waiting&&(!d.trial||phase==='prep')) list.push({ d, x: d.g.position.x, z: d.g.position.z, ys: [0.5, 1.0, 1.4], pr: 0.4, icon: d.trial?'🩰':'💬', text: d.data.name+(d.trial?' 첫 발레 체험':' 상담하기'), ok: () => d.waiting, fn: () => consult(d) }); });
     const n = nextClass();
     if (phase === 'prep' && n >= 0 && studentDancers().some(d => d.data.cls === n && d.st === 'ready'))
-      list.push({ x: 1.4, z: -6.2, ys: [0.6, 0.95], pr: 0.5, icon: '🎵', text: `${CLASSES[n].name} 수업 시작하기`, fn: () => care.confirmAdvance(done.size>=2?2:1,startClass) });
+      list.push({ x: 1.4, z: -6.2, ys: [0.6, 0.95], pr: 0.5, musicKey: CLASS_MUSIC[n].mat, icon: '🎵', text: `${CLASSES[n].name} 수업 시작하기`, fn: () => care.confirmAdvance(done.size>=2?2:1,startClass) });
     list.push({ x: 8, z: -5.0, ys: [0.6, 1.15], pr: 0.6, icon: '🏢', text: '원장실 업무 보기', fn: openOffice });
   }
   return list;
@@ -2849,7 +2866,7 @@ function pickAt(cx, cy) {
 // music 폴더에 <곡 이름>.mp3 / .ogg 등이 있으면 그 음원을 틀고, 없으면 직접 연주한다. (출처: CREDITS.txt)
 let actx = null;
 function ensureAudio() {
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return true; } catch (e) { return false; }
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume().catch(()=>{}); return true; } catch (e) { return false; }
 }
 function tone(freq, dur, vol, type = 'triangle') {
   if (!actx || !freq) return;
@@ -2857,50 +2874,17 @@ function tone(freq, dur, vol, type = 'triangle') {
   o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
 }
-const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const freqOf = n => { const m = /^([A-G])(#?)(\d)$/.exec(n); return m ? 440 * Math.pow(2, (SEMI[m[1]] + (m[2] ? 1 : 0) + (m[3] - 4) * 12 - 9) / 12) : 0; }; // 'R'은 쉼표
-const seq = str => str.trim().split(/\s+/).map(x => { const [n, d] = x.split(':'); return [freqOf(n), +d]; });
-const times = (str, n) => Array(n).fill(str).join(' ');
 const TRACKS = {
-  canon: { title: '파헬벨 — 캐논', bpm: 84,
-    mel: 'F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:1 F#5:1 A5:1 G5:1 F#5:1 D5:1 F#5:1 E5:1 D5:1 B4:1 D5:1 A4:1 G4:1 B4:1 A4:1 G4:1',
-    bass: 'D3:2 A2:2 B2:2 F#2:2 G2:2 D2:2 G2:2 A2:2' },
-  gymnopedie: { title: '사티 — 짐노페디 1번', bpm: 76,
-    mel: 'R:3 R:3 R:1 F#5:1 A5:1 G5:1 F#5:1 C#5:1 B4:1 C#5:1 D5:1 A4:3 R:3 R:1 F#5:1 A5:1 G5:1 F#5:1 C#5:1 B4:1 C#5:1 D5:1 A4:3 R:3',
-    bass: 'G2:1 B3:2 D2:1 A3:2' },
-  minuet: { title: '바흐 — 미뉴에트 G장조', bpm: 116,
-    mel: 'D5:1 G4:.5 A4:.5 B4:.5 C5:.5 D5:1 G4:1 G4:1 E5:1 C5:.5 D5:.5 E5:.5 F#5:.5 G5:1 G4:1 G4:1 C5:1 D5:.5 C5:.5 B4:.5 A4:.5 B4:1 C5:.5 B4:.5 A4:.5 G4:.5 F#4:1 G4:.5 A4:.5 B4:.5 G4:.5 A4:3',
-    bass: 'G2:3 B2:3 C3:3 B2:3 A2:3 G2:3 D3:3 D2:3' },
-  danube: { title: '요한 슈트라우스 2세 — 아름답고 푸른 도나우', bpm: 156,
-    mel: 'D4:1 D4:1 F#4:1 A4:1 A4:2 A5:1 A5:2 F#5:1 F#5:2 D4:1 D4:1 F#4:1 A4:1 A4:2 A5:1 A5:2 G5:1 G5:2 C#4:1 C#4:1 E4:1 B4:1 B4:2 B5:1 B5:2 G5:1 G5:2 C#4:1 C#4:1 E4:1 B4:1 B4:2 B5:1 B5:2 F#5:1 F#5:2',
-    bass: times('D2:1 A3:1 A3:1', 8) + ' ' + times('A2:1 G3:1 G3:1', 8) },
-  nachtmusik: { title: '모차르트 — 아이네 클라이네 나흐트무지크', bpm: 132,
-    mel: 'G4:1 R:.5 D4:.5 G4:1 R:.5 D4:.5 G4:.5 D4:.5 G4:.5 B4:.5 D5:1 R:1 C5:1 R:.5 A4:.5 C5:1 R:.5 A4:.5 C5:.5 A4:.5 F#4:.5 A4:.5 D4:1 R:1',
-    bass: times('G2:1', 8) + ' ' + times('D2:1', 8) },
-  sugarplum: { title: '차이콥스키 — 사탕 요정의 춤', bpm: 108, bell: true,
-    mel: 'G5:.5 E5:.5 G5:.5 F#5:.5 D#5:.5 E5:.5 R:1 D5:.5 D5:.5 D5:.5 C#5:.5 C#5:.5 C#5:.5 R:1 C5:.5 C5:.5 C5:.5 B4:.5 E5:.5 C5:.5 E5:.5 B4:.5 R:2 R:2',
-    bass: 'E2:1 B2:1' },
-  turkish: { title: '모차르트 — 터키 행진곡', bpm: 126,
-    mel: 'B4:.25 A4:.25 G#4:.25 A4:.25 C5:1 R:.5 D5:.25 C5:.25 B4:.25 C5:.25 E5:1 R:.5 F5:.25 E5:.25 D#5:.25 E5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 C6:1 R:.5 A5:.5 C6:.5 B5:.5 A5:.5 G5:.5 A5:.5 B5:.5 A5:.5 G5:.5 A5:.5 B5:.5 A5:.5 G5:.5 F#5:.5 E5:1 R:2.5',
-    bass: 'A2:1 E3:1' },
-  swanlake: { title: '차이콥스키 — 백조의 호수', bpm: 84,
-    mel: 'F#5:2 B4:.5 C#5:.5 D5:.5 E5:.5 F#5:1.5 D5:.5 F#5:1.5 D5:.5 F#5:1.5 B4:.5 D5:.5 B4:.5 G4:.5 D5:.5 B4:2 R:2',
-    bass: 'B2:2 F#2:2 B2:2 F#2:2 G2:2 D2:2 B2:2 F#2:2' },
-  lullaby: { title: '슈만 — 트로이메라이 (피아노)', bpm: 88, oct: 2,
-    mel: 'E4:.5 E4:.5 G4:1.5 E4:.5 E4:1 G4:2 E4:.5 G4:.5 C5:1 B4:1.5 A4:.5 A4:1 G4:1 D4:.5 E4:.5 F4:1 D4:1 D4:.5 E4:.5 F4:2 D4:.5 F4:.5 B4:.5 A4:.5 G4:1 B4:1 C5:3',
-    bass: 'R:1 C3:3 C3:3 C3:3 G2:3 G2:3 G2:3 G2:3 C3:3' },
+  canon: { title: '파헬벨 — 캐논' },
+  gymnopedie: { title: '사티 — 짐노페디 1번' },
+  minuet: { title: '바흐 — 미뉴에트 G장조' },
+  danube: { title: '요한 슈트라우스 2세 — 아름답고 푸른 도나우' },
+  nachtmusik: { title: '모차르트 — 아이네 클라이네 나흐트무지크' },
+  sugarplum: { title: '차이콥스키 — 사탕 요정의 춤' },
+  turkish: { title: '모차르트 — 터키 행진곡' },
+  swanlake: { title: '차이콥스키 — 백조의 호수' },
+  lullaby: { title: '슈만 — 트로이메라이 (피아노)' },
 };
-for (const k in TRACKS) { TRACKS[k].melSeq = seq(TRACKS[k].mel); TRACKS[k].bassSeq = seq(TRACKS[k].bass); }
-function musicFor(name, key) { // 동작 이름 → 어울리는 곡
-  if (key === 'mat') return 'canon';
-  if (name.includes('롱 드 장브')) return 'danube';
-  if (name.includes('플리에') || name.includes('퐁뒤')) return 'gymnopedie';
-  if (name.includes('바트망')) return 'nachtmusik';
-  if (name.includes('탕뒤') || name.includes('데가제') || name.includes('프라페')) return 'minuet';
-  if (name.includes('를르베') || name.includes('까치발') || name.includes('피루엣') || name.includes('푸에테')) return 'sugarplum';
-  if (name.includes('소테') || name.includes('점프') || name.includes('알레그로') || name.includes('주테')) return 'turkish';
-  return 'swanlake';
-}
 // 한 수업에 세 곡만: 매트 · 바 · 센터마다 한 곡씩 (동작이 바뀌어도 곡은 그대로)
 const CLASS_MUSIC = [
   { mat: 'canon', barre: 'minuet', center: 'sugarplum' },      // A반(유아)
@@ -2908,66 +2892,77 @@ const CLASS_MUSIC = [
   { mat: 'canon', barre: 'gymnopedie', center: 'swanlake' },   // C반(전공)
   { mat: 'canon', barre: 'gymnopedie', center: 'swanlake' },   // D반(어른)
 ];
-const music = { key: null, stops: [], audio: null }, musicFile = {};
-let musicVolume=.28;
+// Reuse a single player so mobile browsers keep the gesture grant across tracks.
+const BLtext=ko=>ko;
+const music = {key:null, audio:new Audio(), gain:null, request:0, error:false};
+const musicPlayer=music.audio;
+musicPlayer.preload='auto';
+musicPlayer.loop=true;
+let musicVolume=.46;
 try { const v=localStorage.getItem('ballet-volume'); if(v!==null&&Number.isFinite(+v))musicVolume=clamp(+v,0,1); }catch{}
 $('volume').value=Math.round(musicVolume*100);
-$('volume').oninput=()=>{
-  musicVolume=Number($('volume').value)/100;
-  if(music.audio){clearInterval(music.audio._fade);music.audio.volume=musicVolume;}
-  try{localStorage.setItem('ballet-volume',musicVolume)}catch{}
-};
+function setLevel(fade=false){
+  if(!music.gain){musicPlayer.volume=musicVolume;return;}
+  const param=music.gain.gain,t=actx.currentTime;
+  param.cancelScheduledValues(t);
+  param.setValueAtTime(fade?0:param.value,t);
+  param.linearRampToValueAtTime(musicVolume,t+(fade?.45:.04));
+}
+function soundStatus(){
+  const btn=$('musicRetry');
+  const blocked=music.error||musicPlayer.paused||(music.gain&&actx.state!=='running');
+  btn.hidden=!music.key||(!blocked&&musicVolume>0);
+  btn.textContent=music.error?BLtext('↻ 다시 재생','↻ Retry','↻ 再試行','↻ 重试'):BLtext('🔊 음악 켜기','🔊 Play music','🔊 音楽を再生','🔊 播放音乐');
+}
+function resumeTrack(){
+  if(!music.key)return;
+  const id=++music.request;
+  musicPlayer.play().then(()=>{if(id===music.request)soundStatus()}).catch(e=>{
+    if(id!==music.request||e.name==='AbortError')return;
+    music.error=e.name!=='NotAllowedError';soundStatus();
+  });
+}
 function audioGesture(){
   ensureAudio();
-  if(music.audio?.paused)music.audio.play().catch(()=>{});
+  if(music.key&&musicPlayer.paused&&!music.error&&musicVolume>0)resumeTrack();
 }
-addEventListener('pointerdown',audioGesture);
-addEventListener('keydown',e=>{if(!uiOpen)audioGesture();});
-function runSeq(notes, beat, play) {
-  let i = 0, dead = false, timer = 0;
-  const step = () => { if (dead) return; const [f, d] = notes[i % notes.length]; i++; if (f) play(f, d * beat); timer = setTimeout(step, d * beat * 1000); };
-  step();
-  return () => { dead = true; clearTimeout(timer); };
+for(const type of ['pointerdown','touchend','click','keydown'])addEventListener(type,audioGesture,{passive:true});
+for(const type of ['playing','pause','canplay'])musicPlayer.addEventListener(type,soundStatus);
+musicPlayer.addEventListener('error',()=>{if(music.key){music.error=true;soundStatus()}});
+$('volume').oninput=()=>{
+  musicVolume=Number($('volume').value)/100;
+  setLevel();soundStatus();
+  try{localStorage.setItem('ballet-volume',musicVolume)}catch{}
+};
+$('musicRetry').onclick=()=>{
+  if(!musicVolume){$('volume').value=46;$('volume').oninput()}
+  ensureAudio();
+  if(music.error){music.error=false;musicPlayer.load()}
+  resumeTrack();
+};
+function playMusic(key){
+  if(music.key===key)return;
+  stopMusic();
+  music.key=key;
+  music.error=false;
+  if(ensureAudio()&&!music.gain&&location.protocol!=='file:'){
+    try{
+      const gain=actx.createGain();
+      actx.createMediaElementSource(musicPlayer).connect(gain).connect(actx.destination);
+      music.gain=gain;
+      actx.addEventListener('statechange',soundStatus);
+    }catch{}
+  }
+  musicPlayer.src=''+key+'.mp3';
+  setLevel(true);
+  resumeTrack();
+  soundStatus();
 }
-function stopSynth() { music.stops.forEach(f => f()); music.stops = []; }
-function fade(a, to, ms, done) { // 소리를 서서히 키우거나 줄인다
-  clearInterval(a._fade); const from = a.volume, t0 = performance.now();
-  a._fade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); a.volume = from + (to - from) * k; if (k >= 1) { clearInterval(a._fade); if (done) done(); } }, 50);
-}
-function startFile(a) {
-  music.audio=a; a.volume=0;
-  a.play().catch(()=>{ if(music.audio===a)toast('화면을 한 번 누르면 음악이 재생돼요.'); });
-  fade(a,musicVolume,850);
-}
-function startSynth(key) { // 음원 파일이 없을 때만 직접 연주
-  const tr = TRACKS[key], beat = 60 / tr.bpm, o = tr.oct || 1;
-  music.stops = [
-    runSeq(tr.melSeq, beat, (f, d) => { tone(f * o, Math.min(1.8, d + 0.3), tr.bell ? 0.06 : 0.085, tr.bell ? 'sine' : 'triangle'); tone(f * o * 2, Math.min(0.9, d + 0.1), tr.bell ? 0.035 : 0.018, 'sine'); }),
-    runSeq(tr.bassSeq, beat, (f, d) => tone(f, Math.min(1.5, d + 0.25), 0.06, 'sine')),
-  ];
-}
-function probeMusic(key) { // music 폴더에 음원이 있는지 미리 확인해 둔다
-  if (musicFile[key] !== undefined) return;
-  musicFile[key] = 'pending';
-  const a = new Audio(); a.loop = true; a.preload = 'auto';
-  const exts = key==='canon'?['mp3','ogg']:['ogg','mp3','oga','wav','flac']; let ei = 0;
-  a.oncanplay = () => { if (musicFile[key] !== 'pending') return; musicFile[key] = a; if (music.key === key && !music.audio && !music.stops.length) startFile(a); };
-  a.onerror = () => { ei++; if (ei < exts.length) a.src = '' + key + '.' + exts[ei]; else { musicFile[key] = 'none'; if (music.key === key && !music.stops.length) startSynth(key); } };
-  a.src = '' + key + '.' + exts[0];
-}
-['canon', 'minuet', 'gymnopedie', 'sugarplum', 'swanlake', 'lullaby'].forEach(probeMusic); // 수업에 쓰는 곡만 미리 준비
-function playMusic(key) {
-  if (music.key === key) return;
-  stopMusic(true); if (!ensureAudio()) return;
-  music.key = key; probeMusic(key);
-  const f = musicFile[key];
-  if (f === 'none') startSynth(key); else if (f !== 'pending') startFile(f); // 'pending'이면 준비되는 대로 시작한다
-}
-function startMusic() { playMusic('canon'); }
-function stopMusic(soft) { // soft: 다음 곡으로 넘어갈 때는 천천히 줄인다
-  stopSynth();
-  const a = music.audio; music.audio = null; music.key = null;
-  if (a) fade(a, 0, soft ? 1500 : 700, () => a.pause());
+function stopMusic(){
+  music.request++;
+  music.key=null;
+  musicPlayer.pause();
+  soundStatus();
 }
 function chime() { tone(880, 0.3, 0.08, 'sine'); setTimeout(() => tone(1318, 0.4, 0.08, 'sine'), 90); }
 
@@ -2988,6 +2983,8 @@ function frame() {
     speakerLight.visible = phase === 'prep' ? Math.sin(t * 5) > -0.3 : true;
   }
   updateTodo(); checkMissions();
+  tapSpot.visible=!!(player.dest?.tapped||player.queue.some(p=>p.tapped));
+  if(tapSpot.visible)tapSpot.scale.setScalar(1+.12*Math.sin(t*6));
   camera.position.set(player.x, 1.6, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
   if(trialChild){

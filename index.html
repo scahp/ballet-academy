@@ -22,6 +22,7 @@
   #classbar { position: fixed; top: 12px; right: 12px; width: min(255px, 24vw); display: none; text-align: center; color: #fff; background: rgba(67,36,58,.87); padding: 10px 14px 12px; border-radius: 16px; font-size: 15px; pointer-events: none; box-shadow: 0 4px 14px #57324724; word-break: keep-all; }
   #classtxt small { display: block; font-size: 13px; color: #ffd7e8; margin-bottom: 3px; }
   #classtxt strong { font-size: 19px; line-height: 1.4; }
+  #musicRetry{pointer-events:auto;font-size:13px;padding:6px 12px;margin-top:3px}
   #musictxt { font-size: 12px; }
   #classbar .progress { height: 8px; background: rgba(255,255,255,.4); border-radius: 4px; overflow: hidden; margin-top: 4px; }
   #classbar i { display: block; height: 100%; background: #ff7fb0; width: 0; }
@@ -212,6 +213,7 @@
 <div id="objective"></div>
 <div id="feedback" role="status"></div>
 <div id="classbar"><span id="classtxt"></span><br><small id="musictxt" style="opacity:.9"></small><div class="progress"><i id="classfill"></i></div>
+<button id="musicRetry" hidden></button>
 <label id="volumeBox" hidden>음악 <input id="volume" type="range" min="0" max="100" aria-label="수업 음악 음량"></label>
 <div id="lessonControls"><button id="nextMove" disabled>출석 확인 중</button><button id="findStudent" hidden>찾기</button></div>
 </div>
@@ -244,11 +246,12 @@
 <div id="tripShade"></div>
 <script src="three.min.js"></script>
 <script src="Reflector.js"></script>
+
 <script src="outing.js"></script>
 <script src="evening.js"></script>
 <script src="care.js"></script>
 <script src="gestures.js"></script>
 <script src="records.js"></script>
-<script src="game.js"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
