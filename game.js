@@ -882,7 +882,7 @@ function danceTarget(d, t) {
 }
 function updateDancer(d, dt, t) {
   let walking = !!d.striding;
-  if (d.path.length) {
+  if (d.path.length && !waitingAtEntrance(d)) {
     const p = d.path[0], dx = p[0] - d.g.position.x, dz = p[1] - d.g.position.z, dist = Math.hypot(dx, dz);
     const step = d.speed * dt;
     if (dist <= step) { d.g.position.x = p[0]; d.g.position.z = p[1]; d.path.shift(); if (!d.path.length && d.onArrive) { const f = d.onArrive; d.onArrive = null; f(d); } }
@@ -1116,8 +1116,14 @@ canvas.addEventListener('click', e => {
   const line = first ? pick(HELLO[who]) : pick(CHAT[who]);
   setTimeout(() => toast(`${speakerOf(d)}: "${line}"`), first ? 900 : 0); // 원장이 먼저 말하고, 조금 뒤에 대답한다
 });
-// ───────── 현관문: 낮에는 열려 있고, 하루를 마칠 때 잠근다 ─────────
-let doorOpen = true, doorAng = 1;
+// 영업 중에는 사람이 다가올 때 양쪽 문을 먼저 열고, 통과할 때까지 유지한다.
+let doorOpen = true, doorAng = 0;
+function waitingAtEntrance(d){
+  if(doorAng>=.98 || !d.path.length)return false;
+  const z=d.g.position.z, target=d.path[0][1];
+  return Math.abs(d.g.position.x-6)<.8 &&
+    ((target<10 && z>=10 && z<=11.28)||(target>10 && z<10 && z>=9.42));
+}
 const frontDoor = [-1, 1].map(sd => {
   const g = new THREE.Group(); g.position.set(6 + sd * 0.8, 0, 10); scene.add(g);
   const put = (w, h, dd, x, y, c, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, dd), mat || M(c)); m.position.set(-sd * x, y, 0); g.add(m); };
@@ -1126,7 +1132,14 @@ const frontDoor = [-1, 1].map(sd => {
   put(0.05, 0.4, 0.12, 0.68, 1.1, 0xe3b55a);                                                                                                                            // 금색 손잡이
   return { g, sd };
 });
-function updateFrontDoor(dt) { doorAng += ((doorOpen ? 1 : 0) - doorAng) * Math.min(1, dt * 4); frontDoor.forEach(d => { d.g.rotation.y = d.sd * 1.5 * doorAng; }); } // 바깥쪽으로 활짝 열린다
+function updateFrontDoor(dt) {
+  const near = (x,z)=>Math.abs(x-6)<1.28 && z>7.65 && z<12.6;
+  const open = doorOpen && (near(player.x,player.z) ||
+    dancers.some(d=>near(d.g.position.x,d.g.position.z)));
+  doorAng=clamp(doorAng+dt*(open?2.15:-1.4),0,1);
+  const angle=Math.PI*.5*doorAng*doorAng*(3-2*doorAng);
+  for(const {g,sd} of frontDoor)g.rotation.y=sd*angle;
+}
 // 모카는 현관 밖에서만 논다. 두 장면은 같은 고양이 모형을 사용한다.
 const cat={g:new THREE.Group(),paws:[],hips:[],petTime:0,rest:7,direction:-1,gait:0,pace:0};
 { const cm = c => new THREE.MeshLambertMaterial({ color: c }), bm = c => new THREE.MeshBasicMaterial({ color: c });
@@ -1624,11 +1637,11 @@ function spawnGuardian(st, x, z, childDancer) {
   seatUsed[i] = true; g.seat = i;
   const sp = SEATS[i] || [4.0 + ((i - SEATS.length) % 5) * 0.6, 5.4 - (Math.floor((i - SEATS.length) / 5) % 3) * 0.6];
   const sit = () => { g.faceY = sp[2] !== undefined ? sp[2] : Math.PI; if (SEATS[i]) g.pose = 'chair'; };
-  g.path = [[6, 6.2], sp]; g.onArrive = sit;
+  g.path = [[6.31, 7.25], [6, 6.2], sp]; g.onArrive = sit;
   const canHelp = childDancer && (st.boy ? male && (st.age === 'tot' || st.age === 'kid') : !male && st.age === 'tot'); // 남자 탈의실엔 아빠만, 여자 탈의실엔 엄마만
   if (canHelp && Math.random() < 0.45) {
     const c = chSpot(childDancer);
-    g.helping = childDancer; const dx = doorX(childDancer); g.path = [[6, 6.2], [dx, 1.4], [dx, -1.2], [c[0] + (st.boy ? 0.3 : 0.35), c[1] + 0.55]]; g.onArrive = () => { g.faceY = Math.PI * 1.25; };
+    g.helping = childDancer; const dx = doorX(childDancer); g.path = [[6.31, 7.25], [6, 6.2], [dx, 1.4], [dx, -1.2], [c[0] + (st.boy ? 0.3 : 0.35), c[1] + 0.55]]; g.onArrive = () => { g.faceY = Math.PI * 1.25; };
     g.afterHelp = () => { g.helping = null; g.speed = 1.9; g.path = [[dx, -1.2], [dx, 1.4], sp]; g.onArrive = sit; };
     toast(BL(401 /* @0 @1 옷 갈아입는 걸 도와주러 @2 탈의실에 같이 */, (st.name), (male ? BL(402 /* 아버지가 */) : BL(403 /* 어머니가 */)), (st.boy ? BL(404 /* 남자 */) : BL(405 /* 여자 */))));
   }
@@ -1638,7 +1651,7 @@ function goHomeNow(d, pre) { // 보호자가 있으면 소파로 가서 만난 �
   const g = dancers.find(x => x.kind === 'guardian' && x.child === d.data);
   const leave = () => {
     d.path = [[5.7, 6.2], [5.7, 17]]; d.onArrive = removeDancer;
-    if (g) { seatUsed[g.seat] = false; g.child = null; g.pose = 'stand'; g.speed = 1.9; g.path = [[6.5, 6.2], [6.5, 17.3]]; g.onArrive = removeDancer; }
+    if (g) { seatUsed[g.seat] = false; g.child = null; g.pose = 'stand'; g.speed = 1.9; g.path = [[6.31, 6.2], [6.31, 17.3]]; g.onArrive = removeDancer; }
   };
   const exit = () => { // 가끔 보호자가 "원장님, 잠깐만요!" 하고 면담을 청한다
     if (g && phase !== 'summary' && today[d.data.name] && today[d.data.name].attended && !dancers.some(x => x.talk) && Math.random() < 0.3) {
@@ -1652,7 +1665,7 @@ function goHomeNow(d, pre) { // 보호자가 있으면 소파로 가서 만난 �
 }
 function guardianLeave(st) {
   const g = dancers.find(d => d.kind === 'guardian' && d.child === st); if (!g) return;
-  seatUsed[g.seat] = false; g.child = null; g.pose = 'stand'; g.speed = 2.0; g.path = [[6, 6.2], [6.6, 17.5]]; g.onArrive = removeDancer;
+  seatUsed[g.seat] = false; g.child = null; g.pose = 'stand'; g.speed = 2.0; g.path = [[6, 6.2], [6.31, 17.5]]; g.onArrive = removeDancer;
 }
 function toChanging(d, prefix) { // 탈의실로 가서 발레복으로 갈아입기
   d.st = 'arrive'; d.slot = Math.max(0, presentIn(d.data.cls).indexOf(d.data)); mark(d, null);
@@ -1662,9 +1675,12 @@ function toChanging(d, prefix) { // 탈의실로 가서 발레복으로 갈아�
 function spawnStudent(s, order) {
   const d = makeDancer(uniformColor(s), AGES[s.age].scale, hashName(s.name), s.name, s.boy ? { boy: true } : {});
   d.data = s; setOutfit(d, false);
-  d.g.position.set(5.6 + (order % 2) * 0.8, 0, 11 + Math.floor(order / 2) * 1.2); // 두 줄로 등원
-  toChanging(d, [[6, 6.2]]);
-  if (needsGuardian(s) && dancers.filter(x => x.kind === 'guardian').length < MAX_GUARDIANS) spawnGuardian(s, d.g.position.x + 0.6, d.g.position.z + 0.9, d);
+  const accompanied=needsGuardian(s) && dancers.filter(x=>x.kind==='guardian').length<MAX_GUARDIANS;
+  const x=accompanied?5.69:6;
+  const queueStart=Math.max(12.2,...visitors.map(v=>v.g.position.z+1.2));
+  d.g.position.set(x, 0, queueStart + order * 1.04);
+  toChanging(d, [[x, 7.25],[6, 6.2]]);
+  if(accompanied)spawnGuardian(s,6.31,d.g.position.z+.14,d);
 }
 function arriveClass(j) {
   arrived.add(j); let n = 0;
@@ -1729,16 +1745,17 @@ function startDay() {
     data.days = S.day === 1 ? (data.age === 'teen' ? 'WEEK' : 'MWF') : pickDays(data, Math.floor(Math.random() * 6));
     const d = makeDancer(data.color, ag.scale, hashName(name), name, data.boy ? { boy: true } : {}); d.kind = 'visitor'; d.data = data; setOutfit(d, false);
     d.trial=trial;
-    if(trial){d.head.scale.setScalar(1.09);d.speed=2.18;}
-    d.g.position.set(6 + rand(-0.4, 0.4), 0, 20 + i * 1.8);
-    d.path = [[6, 6.4], VSPOTS[i]];
+    if(trial)d.head.scale.setScalar(1.09);
+    const lane=needsGuardian(data)?5.69:6;
+    d.g.position.set(lane, 0, 13 + i * 1.8);
+    d.path = [[lane, 7.25], [6, 6.4], VSPOTS[i]];
     d.onArrive = () => {
       d.faceY = -Math.PI / 2; d.waiting = true;
       if(trial){d.pose='hand';toast('🩰 '+name+BL(415 /* “선생님, 저 발레 체험하러 왔어요!” */));}
       refreshObjective();
     };
     visitors.push(d);
-    if (needsGuardian(data)) spawnGuardian(data, d.g.position.x + 0.6, d.g.position.z + 0.9);
+    if (needsGuardian(data)) spawnGuardian(data,6.31,d.g.position.z+.14);
   }
   player.x = 5.6; player.z = 2.4; player.yaw = -2.3; player.pitch = -0.08; player.dest = null; player.queue = [];
   updateHud(); refreshObjective(); save();
@@ -2545,7 +2562,7 @@ function endDay() {
     wakeUp();
   };
   if (S.money < -100) {
-    showPanel(BL(702 /* 💸 파산… 빚이 100만원을 넘어 학원 문을 닫게 되 */, (S.day)), [{ label: BL(703 /* 처음부터 다시 시작 */), fn: () => begin(newState()) }]);
+    showPanel(BL(702 /* 💸 파산… 빚이 100만원을 넘어 학원 문을 닫게 되 */, (S.day)), [{ label: BL(703 /* 처음부터 다시 시작 */), fn: startNewGame }]);
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
     return;
   }
@@ -2984,6 +3001,7 @@ function frame() {
   if (phase !== 'title') {
     movePlayer(dt);
     if (!uiOpen && phase !== 'summary') { updateFlow(dt); if (phase === 'class') updateClass(dt); if (phase === 'stage') updateStage(dt); }
+    updateFrontDoor(dt);
     for (const d of dancers.slice()) updateDancer(d, dt, t);
     updateDoor(dt);
     speakerLight.visible = phase === 'prep' ? Math.sin(t * 5) > -0.3 : true;
@@ -3011,6 +3029,12 @@ function frame() {
 }
 
 // ───────── 시작 화면 ─────────
+function startNewGame(){
+  const firstDay=newState();
+  firstDay.morning=true;
+  begin(firstDay);
+  save();
+}
 function begin(state) {
   S = state;
   { const seen = new Set(); S.students.forEach(st => { if (seen.has(st.name)) st.name = freshName(new Set([...seen, ...S.students.map(x => x.name)])); seen.add(st.name); }); } // 같은 이름이 있으면 새 이름으로
@@ -3030,7 +3054,7 @@ function title() {
   S = newState(); buildWest(0); buildMirror(); piano.visible = false; lobbyDecor.visible = false; studioFloor.material.color.set(0xd9c2a8);
   const btns = [];
   if (saved && saved.day) btns.push({ label: BL(903 /* 이어하기 (@0일차 · @1만원) */, (saved.day), (Math.round(saved.money))), fn: () => begin(Object.assign(newState(), saved)) });
-  btns.push({ label: BL(904 /* 새 게임 시작 */), fn: () => begin(newState()) });
+  btns.push({ label: BL(904 /* 새 게임 시작 */), fn: startNewGame });
   showPanel(BL(905 /* 🩰 발레학원 원장님 Created by Celine  */), btns);
   languageMenu($('panel').querySelector('.creator'));
   $('panel').querySelector('p').after($('panel').querySelector('.btns'));
