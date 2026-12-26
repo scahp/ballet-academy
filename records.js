@@ -75,6 +75,17 @@ function createRecords({key,load,show,title,writeFile,localGame,ages,days,parts,
   }
   const summary=s=>s?s.day+BL(909 /* 일차 · 학생 */)+s.students.length+BL(910 /* 명 · */)+Math.round(s.money)+BL(871 /* 만원 */):BL(911 /* 저장 기록 없음 */);
   const back={label:BL(592 /* 돌아가기 */),sub:true,fn:()=>manage()};
+  const inbox='scahp@naver.com';
+  function contactLink(){
+    const subject=BLtext('[발레학원 원장님] 게임 의견','[Ballet Academy] Game feedback','[バレエ教室の先生] ゲームへのご意見','[芭蕾舞校长] 游戏反馈');
+    const link=document.createElement('a');
+    link.className='contactLink';
+    link.href='mailto:'+inbox+'?subject='+encodeURIComponent(subject);
+    link.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></svg>';
+    link.append(BLtext('개발자에게 의견 남기기','Email the developer','開発者にメールする','给开发者写邮件'));
+    link.title=inbox;
+    return link;
+  }
   let screen=0;
   function settings(){
     screen++;
@@ -82,7 +93,32 @@ function createRecords({key,load,show,title,writeFile,localGame,ages,days,parts,
       {label:BL(913 /* 저장 기록 관리 */),fn:()=>manage()},
       {label:BL(914 /* 시작 화면으로 */),sub:true,fn:title}
     ]);
-    languageMenu(document.querySelector('#panel h2'));
+    const heading=document.querySelector('#panel h2');
+    languageMenu(heading);
+    const section=document.createElement('section');
+    section.className='contactBox';
+    const hint=document.createElement('small');
+    hint.textContent=BLtext('메일 앱에서 작성해요. 개인 정보는 적지 마세요.','Opens your email app. Please leave out personal details.','メールアプリが開きます。個人情報は書かないでください。','将打开邮件应用，请勿填写个人信息。');
+    const address=document.createElement('span');
+    address.textContent=inbox;
+    const copy=document.createElement('button');
+    copy.type='button';
+    copy.textContent=BLtext('주소 복사','Copy email','アドレスをコピー','复制邮箱');
+    copy.setAttribute('aria-live','polite');
+    copy.onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(inbox);
+        copy.textContent=BLtext('복사 완료 ✓','Copied ✓','コピー済み ✓','已复制 ✓');
+      }catch{
+        const range=document.createRange();
+        range.selectNodeContents(address);
+        const selection=window.getSelection();
+        selection.removeAllRanges();selection.addRange(range);
+        hint.textContent=BLtext('선택한 이메일 주소를 직접 복사해 주세요.','Copy the selected address manually.','選択したアドレスをコピーしてください。','请手动复制选中的邮箱地址。');
+      }
+    };
+    section.append(contactLink(),hint,address,copy);
+    heading.parentNode.querySelector('.btns').before(section);
   }
   function manage(message=''){
     const token=++screen,saved=load(),old=backup();
@@ -127,5 +163,5 @@ function createRecords({key,load,show,title,writeFile,localGame,ages,days,parts,
       }},{...back,label:BL(601 /* 취소 */)}
     ]);
   }
-  return {settings};
+  return {settings,contactLink};
 }

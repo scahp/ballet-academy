@@ -3097,7 +3097,7 @@ function title() {
   btns.push({ label: BL(904 /* 새 게임 시작 */), fn: startNewGame });
   showPanel(BL(905 /* 🩰 발레학원 원장님 Created by Celine  */), btns);
   languageMenu($('panel').querySelector('.creator'));
-  $('panel').querySelector('p').after($('panel').querySelector('.btns'));
+  $('panel').querySelector('p').after($('panel').querySelector('.btns'),records.contactLink());
   const foot=document.createElement('div');
   foot.className='titleFoot';
   foot.innerHTML=BL(906 /* ⚙ 설정 음악 출처 */);
