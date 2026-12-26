@@ -564,7 +564,7 @@ function makeLabel() {
   return sp;
 }
 function wallSign(text, x, y, z, ry, sx = 1) {
-  const tex = canvasTex(512, 128, (g) => { g.fillStyle = '#c2457a'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#fff'; g.font = 'bold 60px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68); });
+  const tex = canvasTex(512, 128, (g) => { g.fillStyle = '#c2457a'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#fff'; g.font = 'bold 60px "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68, 488); });
   const m = shape(new THREE.PlaneGeometry(2, 0.5), new THREE.MeshBasicMaterial({ map: tex }), x, y, z); m.rotation.y = ry; m.scale.x = sx;
 }
 box(2.1, 0.6, 0.1, 6, 3.3, 10.15, 0xc2457a);
@@ -960,6 +960,9 @@ const keys = {};
 let uiOpen = true;
 addEventListener('keydown', e => {
   if(e.isComposing || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  if(phase==='arrival' && ['Enter','Space','Escape'].includes(e.code)){
+    e.preventDefault();finishArrival();return;
+  }
   keys[e.code] = true;
   if (uiOpen && /^Digit[1-9]$/.test(e.code)) { const b = document.querySelectorAll('#panel .btns button')[+e.code.slice(5) - 1]; if (b && !b.disabled) b.click(); }
 });
@@ -1075,6 +1078,7 @@ function releaseFinger(e) {
 }
 for (const event of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(event,releaseFinger);
 canvas.addEventListener('click', e => {
+  if(phase==='arrival')return finishArrival();
   if (dragged) { dragged = false; return; }
   if (uiOpen || phase === 'title') return;
   if(care.visiting)return evening.outing().tap(e.clientX,e.clientY);
@@ -1719,6 +1723,7 @@ function rollAbsent() { // 가끔 결석 연락이 온다
   if (absent.size) setTimeout(() => toast(BL(410 /* 📞 결석 연락: @0 (@1) */, ([...absent].join(', ')), (pick([BL(411 /* 감기 */), BL(412 /* 가족 여행 */), BL(413 /* 학교 행사 */), BL(414 /* 배탈 */)])))), 1200);
 }
 function clearDay() { dancers.filter(d => d.kind !== 'teacher').forEach(removeDancer); visitors = []; }
+const lobbyView={x:6,z:2.4,yaw:-Math.PI,pitch:-.08};
 function startDay() {
   care.begin();care.advance(1);
   evening?.stop(); document.body.classList.remove('evening','sleeping');
@@ -1757,7 +1762,7 @@ function startDay() {
     visitors.push(d);
     if (needsGuardian(data)) spawnGuardian(data,6.31,d.g.position.z+.14);
   }
-  player.x = 5.6; player.z = 2.4; player.yaw = -2.3; player.pitch = -0.08; player.dest = null; player.queue = [];
+  Object.assign(player,lobbyView,{dest:null,queue:[]});
   updateHud(); refreshObjective(); save();
   toast(BL(416 /* @0일차 @1요일입니다. 오늘 수업 학생 @2명 · 방 */, (S.day), (DOW[dow()]), (S.students.filter(attendsToday).length), (n)) + (dow() === 2 ? BL(417 /* · 🍪 간식 데이! */) : dow() === 4 ? BL(418 /* · 🏅 주간 우수 학생 시상하는 날! */) : dow() === 5 ? BL(419 /* · 👨‍👩‍👧 토요 공개 수업! */) : ''));
   if (S.day > 1 && S.students.length && Math.random() < 0.6) { // 아침 깜짝 이벤트
@@ -2991,9 +2996,42 @@ function chime() { tone(880, 0.3, 0.08, 'sine'); setTimeout(() => tone(1318, 0.4
 
 // ───────── 메인 루프 ─────────
 const clock = new THREE.Clock();
+let arrivalTime=0;
+function firstArrival(){
+  clearDay();closePanel();evening?.stop();
+  document.body.classList.remove('evening','sleeping');
+  document.body.classList.add('arriving');
+  phase='arrival';arrivalTime=0;doorOpen=true;doorAng=0;setClock(0);
+  player.dest=null;player.queue=[];drag=null;dragged=false;
+  $('skipArrival').textContent=BL(981);
+  $('skipArrival').onclick=finishArrival;
+}
+function finishArrival(){
+  if(phase!=='arrival')return;
+  document.body.classList.remove('arriving');
+  startDay();
+}
+function renderArrival(dt,t){
+  arrivalTime+=dt;
+  const u=Math.min(1,arrivalTime/4.45);
+  if(arrivalTime>=5.75){finishArrival();return;}
+  // Walk straight through the double doors, then turn to welcome the first family.
+  const progress=u<.75?u/.875:1-((1-u)**2)/.4375;
+  player.x=lobbyView.x;
+  player.z=mix(14.35,lobbyView.z,progress);
+  player.yaw=lobbyView.yaw*smooth((arrivalTime-3.82)/1.78);
+  player.pitch=mix(.015,lobbyView.pitch,smooth(u*3));
+  updateFrontDoor(dt);updateDoor(dt);updateCat(dt,t);
+  const stride=Math.sin(Math.PI*u);
+  camera.position.set(player.x+.014*stride*Math.sin(6*arrivalTime),
+    1.6+.018*stride*Math.sin(12*arrivalTime),player.z);
+  camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+  renderer.render(scene,camera);
+}
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  if(phase==='arrival')return renderArrival(dt,t);
   if(phase!=='class'||uiOpen)$('chatBubble').hidden=true;
   care.tick(dt);
   if(care.visiting){evening.outing().render(dt,t);return;}
@@ -3030,19 +3068,21 @@ function frame() {
 
 // ───────── 시작 화면 ─────────
 function startNewGame(){
-  const firstDay=newState();
-  firstDay.morning=true;
-  begin(firstDay);
-  save();
+  begin(newState(),true);
 }
-function begin(state) {
+function begin(state,firstVisit=false) {
   S = state;
+  // 이전 버전에서 첫 출근 전에 저장한 경우에도 로비에서 이어간다.
+  if(S.day===1 && S.morning && !S.atHome){delete S.morning;firstVisit=true;}
   { const seen = new Set(); S.students.forEach(st => { if (seen.has(st.name)) st.name = freshName(new Set([...seen, ...S.students.map(x => x.name)])); seen.add(st.name); }); } // 같은 이름이 있으면 새 이름으로
   S.students.forEach((s, i) => { if (!s.days) s.days = pickDays(s, hashName(s.name + '요일'));
     if (s.cls === undefined) s.cls = i % 3; if (!s.age) s.age = s.adult ? 'adult' : ['tot', 'kid', 'teen', 'adult'][s.cls]; });
   for(const s of S.students)if(s.enrolledDay==null){s.enrolledDay=S.day;s.sinceMigration=true;}
   if (teacherNpc) { removeDancer(teacherNpc); teacherNpc = null; }
   applyUpgrades();care.begin();
+  if(firstVisit && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    firstArrival();return;
+  }
   if(S.atHome){
     ({stats,today,flags}=S.atHome);cur=null;clearDay();ensureEvening();closePanel();
     document.body.classList.add('evening');evening.resume(care.data().slot<2);

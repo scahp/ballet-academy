@@ -219,10 +219,13 @@
     #objective {white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
     body:has(#musicRetry:not([hidden])) #objective{top:208px}
   }
+  #skipArrival,body.arriving :is(#hud,#nav,#objective,#wellness,#todo,#help,#pad,#toasts){display:none!important}
+  body.arriving #skipArrival{display:block!important;position:fixed;z-index:5;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));background:#fff9f1ed;color:#793556;border-radius:22px;padding:12px 20px;font-size:15px;min-height:44px}
 </style>
 </head>
 <body>
 <div id="hintRings"></div>
+<button id="skipArrival" type="button"></button>
 <div id="hud"></div>
 <div id="objective"></div>
 <div id="feedback" role="status"></div>
@@ -267,6 +270,6 @@
 <script src="care.js?v=3"></script>
 <script src="gestures.js?v=3"></script>
 <script src="records.js?v=3"></script>
-<script src="game.js?v=4"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
